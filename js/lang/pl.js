@@ -76,7 +76,7 @@ NO.i18n.add('pl', {
     'act.reset': 'Zacznij od nowa',
     'act.more': 'Więcej ustawień',
     'opt.angles': 'Pokaż kąty',
-    'hint.select': 'Kliknij rzecz, żeby ją zmienić. Przeciągaj nowe rzeczy z listy. Przeciągnij pusty stół, żeby się przesunąć, i przewiń, żeby przybliżyć.',
+    'hint.select': 'Kliknij rzecz, żeby ją zmienić. Przeciągaj nowe rzeczy z listy. Przewiń, żeby przybliżyć. Przytrzymaj prawy przycisk myszy (albo spację) i przeciągnij, żeby przesuwać stół.',
     'hint.controls': 'Przeciągnij rzecz, żeby ją przesunąć. Przeciągnij okrągły przycisk, żeby ją obrócić. Przewiń, żeby zmienić rozmiar. Przeciągnij do kosza, żeby usunąć.',
     'sym.inc': 'wejście',
     'sym.refl': 'wyjście',

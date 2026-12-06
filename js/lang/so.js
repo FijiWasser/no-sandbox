@@ -76,7 +76,7 @@ NO.i18n.add('so', {
     'act.reset': 'Dib u bilow',
     'act.more': 'Dejin dheeraad ah',
     'opt.angles': 'Tus xaglaha',
-    'hint.select': 'Riix shay si aad u beddesho. Liiska ka soo jiid waxyaabo cusub. Jiid miiska madhan si aad u dhaqaaqdo, oo rog si aad u weyneyso.',
+    'hint.select': 'Riix shay si aad u beddesho. Liiska ka soo jiid waxyaabo cusub. Rog si aad u weyneyso. Hay badhanka midig ee jiirka (ama space) oo jiid si aad miiska ugu dhex socoto.',
     'hint.controls': 'Jiid shayga si aad u dhaqaajiso. Jiid badhanka wareegsan si aad u wareejiso. Rog si aad cabbirka u beddesho. U jiid qashin-qubka si aad u saarto.',
     'sym.inc': 'gal',
     'sym.refl': 'bax',

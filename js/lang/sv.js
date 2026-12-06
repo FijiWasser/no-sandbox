@@ -76,7 +76,7 @@ NO.i18n.add('sv', {
     'act.reset': 'Börja om',
     'act.more': 'Fler inställningar',
     'opt.angles': 'Visa vinklar',
-    'hint.select': 'Klicka på en sak för att ändra den. Dra in nya saker från listan. Dra i tomma bordet för att flytta runt och scrolla för att zooma.',
+    'hint.select': 'Klicka på en sak för att ändra den. Dra in nya saker från listan. Scrolla för att zooma. Håll in höger musknapp (eller mellanslag) och dra för att flytta runt bordet.',
     'hint.controls': 'Dra saken för att flytta den. Dra i den runda knappen för att vrida. Scrolla för att ändra storleken. Dra den till papperskorgen för att ta bort den.',
     'sym.inc': 'in',
     'sym.refl': 'ut',

@@ -597,7 +597,7 @@
     objs().forEach(drawObject);
     drawFocalMarks();
     const sel = selected();
-    const dragging = drag && drag.mode !== 'pan' && drag.moved;
+    const dragging = drag && (drag.mode === 'move' || drag.mode === 'rotate') && drag.moved;
     if (sel && state.showAngles && !dragging && sel.type !== 'lens' && sel.type !== 'dlens') {
       drawAngles(lastTrace.hits.filter(h => h.o === sel && h.I > 0.2).slice(0, 6));
     }
@@ -1032,6 +1032,7 @@
 
   // ---------- interaction ----------
   let drag = null;
+  let spaceDown = false;
   const pointers = new Map();
   let pinch = null;
   let saveTimer = 0;
@@ -1136,15 +1137,21 @@
       }
       const q = toWorld(e), sp = screenPos(e);
       const sel = selected();
-      if (sel && len(sub(q, handlePos(sel))) < 18 / view.s) {
+      if (e.button === 0 && !spaceDown && sel && len(sub(q, handlePos(sel))) < 18 / view.s) {
         drag = { mode: 'rotate', o: sel };
       } else {
-        const o = pick(q);
-        if (o) {
+        // Move the view only with the right or middle mouse button, Space + drag, or a finger.
+        // A normal left-drag never moves the view, so you can't "miss" an object and drag the table.
+        const panWanted = e.button === 1 || e.button === 2 || spaceDown || e.pointerType === 'touch';
+        const o = e.button === 0 ? pick(q) : null;
+        if (o && !spaceDown) {
           select(o.id);
           drag = { mode: 'move', o, dx: o.x - q.x, dy: o.y - q.y, x0: o.x, y0: o.y, sp, moved: false };
-        } else {
+        } else if (panWanted) {
           drag = { mode: 'pan', sp, ox: view.ox, oy: view.oy, moved: false };
+          canvas.style.cursor = 'grabbing';
+        } else {
+          drag = { mode: 'none', sp, moved: false }; // left click on empty table: just deselect
         }
       }
       requestDraw();
@@ -1163,7 +1170,7 @@
       if (!drag) {
         const sel = selected();
         const overHandle = sel && len(sub(q, handlePos(sel))) < 18 / view.s;
-        canvas.style.cursor = overHandle ? 'alias' : pick(q) ? 'grab' : 'default';
+        canvas.style.cursor = overHandle ? 'alias' : spaceDown ? 'grab' : pick(q) ? 'grab' : 'default';
         return;
       }
       if (drag.sp && len(sub(sp, drag.sp)) > 4) drag.moved = true;
@@ -1176,6 +1183,8 @@
         canvas.style.cursor = 'grabbing';
         trashEl.classList.add('show');
         trashEl.classList.toggle('hot', overTrash(e));
+      } else if (drag.mode === 'none') {
+        return;
       } else if (drag.mode === 'pan') {
         view.ox = drag.ox + sp.x - drag.sp.x;
         view.oy = drag.oy + sp.y - drag.sp.y;
@@ -1203,12 +1212,21 @@
       const dropInTrash = d.mode === 'move' && d.moved && trashEl.classList.contains('show') && overTrash(e);
       trashEl.classList.remove('show', 'hot');
       if (dropInTrash) { removeObj(d.o.id); return; }
-      if (d.mode === 'pan' && !d.moved) select(null);
-      if (d.mode !== 'pan') save();
+      if ((d.mode === 'pan' || d.mode === 'none') && !d.moved && e.button === 0) select(null);
+      if (d.mode === 'move' || d.mode === 'rotate') save();
       requestDraw();
     };
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
+
+    canvas.addEventListener('contextmenu', e => e.preventDefault()); // right button is for moving the view
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) {
+        e.preventDefault();
+        if (!spaceDown) { spaceDown = true; canvas.style.cursor = 'grab'; }
+      }
+    });
+    window.addEventListener('keyup', e => { if (e.code === 'Space') { spaceDown = false; canvas.style.cursor = 'default'; } });
 
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
@@ -1369,7 +1387,7 @@
     if (zoomLabel) zoomLabel.textContent = Math.round(view.s / tableScale() * 100) + ' %';
     const o = selected();
     if (!editBar) return;
-    if (!o || (drag && drag.mode !== 'pan' && drag.moved) || pinch) { editBar.classList.remove('show'); return; }
+    if (!o || (drag && (drag.mode === 'move' || drag.mode === 'rotate') && drag.moved) || pinch) { editBar.classList.remove('show'); return; }
     editBar.querySelectorAll('.size-btn').forEach(b => { b.disabled = o.type === 'laser'; });
     const e = extent(o) * view.s;
     const sx = view.ox + o.x * view.s, sy = view.oy + o.y * view.s;
@@ -1498,8 +1516,11 @@
     // value box: shows the number and lets you type an exact value
     const val = el('span', 'val');
     const num = el('input', 'num');
-    num.type = 'number'; num.min = min; num.max = max; num.step = step;
+    num.type = 'text'; // plain box: just type the number (no up/down arrows)
     num.inputMode = 'decimal';
+    num.autocomplete = 'off';
+    num.addEventListener('focus', () => num.select());
+    num.addEventListener('mouseup', e => e.preventDefault()); // keep the selection after the click
     num.setAttribute('aria-label', t(labelKey));
     val.append(num);
     if (unit && unit.trim()) val.append(el('span', 'unit', unit.trim()));

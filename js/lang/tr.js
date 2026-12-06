@@ -76,7 +76,7 @@ NO.i18n.add('tr', {
     'act.reset': 'Baştan başla',
     'act.more': 'Daha fazla ayar',
     'opt.angles': 'Açıları göster',
-    'hint.select': 'Değiştirmek için bir şeye tıkla. Listeden yeni şeyler sürükle. Gezinmek için boş masayı sürükle, yakınlaştırmak için kaydır.',
+    'hint.select': 'Değiştirmek için bir şeye tıkla. Listeden yeni şeyler sürükle. Yakınlaştırmak için kaydır. Masada gezinmek için sağ fare tuşunu (ya da boşluk tuşunu) basılı tutup sürükle.',
     'hint.controls': 'Taşımak için sürükle. Döndürmek için yuvarlak düğmeyi sürükle. Boyutunu değiştirmek için kaydır. Kaldırmak için çöp kutusuna sürükle.',
     'sym.inc': 'giriş',
     'sym.refl': 'çıkış',

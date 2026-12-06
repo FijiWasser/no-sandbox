@@ -76,7 +76,7 @@ NO.i18n.add('en', {
     'act.reset': 'Start over',
     'act.more': 'More settings',
     'opt.angles': 'Show angles',
-    'hint.select': 'Click a thing to change it. Drag new things in from the list. Drag the empty table to move around and scroll to zoom.',
+    'hint.select': 'Click a thing to change it. Drag new things in from the list. Scroll to zoom. Hold the right mouse button (or Space) and drag to move around the table.',
     'hint.controls': 'Drag a thing to move it. Drag the round button to turn it. Scroll to change its size. Drag it to the bin to remove it.',
     'sym.inc': 'in',
     'sym.refl': 'out',

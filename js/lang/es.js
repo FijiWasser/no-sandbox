@@ -76,7 +76,7 @@ NO.i18n.add('es', {
     'act.reset': 'Empezar de nuevo',
     'act.more': 'Más ajustes',
     'opt.angles': 'Mostrar ángulos',
-    'hint.select': 'Haz clic en una cosa para cambiarla. Arrastra cosas nuevas desde la lista. Arrastra la mesa vacía para moverte y usa la rueda para hacer zoom.',
+    'hint.select': 'Haz clic en una cosa para cambiarla. Arrastra cosas nuevas desde la lista. Usa la rueda para hacer zoom. Mantén el botón derecho del ratón (o la barra espaciadora) y arrastra para moverte por la mesa.',
     'hint.controls': 'Arrastra una cosa para moverla. Arrastra el botón redondo para girarla. Usa la rueda para cambiar su tamaño. Llévala a la papelera para quitarla.',
     'sym.inc': 'entra',
     'sym.refl': 'sale',
