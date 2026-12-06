@@ -267,6 +267,10 @@ NO.i18n.add('sv', {
     'toast.copyFailed': 'Kopiera länken:',
     'toast.copied': 'Länken är kopierad! Klistra in den och skicka till någon.',
     'act.share': 'Dela försöket',
+    'preset.boom': 'Ljudbang',
+    'preset.doppler': 'Doppler',
+    'sinfo.speed': 'Om högtalaren rör sig blir vågorna tätare framför den och glesare bakom. Då låter det ljusare när den kommer mot dig och mörkare när den åker bort. Det kallas dopplereffekt. Snabbare än ljudet (343 m/s) blir det en ljudbang.',
+    'prop.speed': 'Fart',
     'ai.close': 'Stäng'
   }
 });

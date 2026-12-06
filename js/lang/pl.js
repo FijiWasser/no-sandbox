@@ -267,6 +267,10 @@ NO.i18n.add('pl', {
     'toast.copyFailed': 'Skopiuj link:',
     'toast.copied': 'Link skopiowany! Wklej go i wyślij komuś.',
     'act.share': 'Udostępnij doświadczenie',
+    'preset.boom': 'Grom dźwiękowy',
+    'preset.doppler': 'Doppler',
+    'sinfo.speed': 'Gdy głośnik się porusza, fale przed nim się zagęszczają, a za nim rozrzedzają. Dlatego brzmi wyżej, gdy się zbliża, i niżej, gdy się oddala. To efekt Dopplera. Szybciej niż dźwięk (343 m/s) powstaje grom dźwiękowy.',
+    'prop.speed': 'Prędkość',
     'ai.close': 'Zamknij'
   }
 });

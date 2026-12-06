@@ -45,7 +45,7 @@
 
   // ---------- objects ----------
   const DEFAULTS = {
-    speaker: { freq: 500, amp: 1, phase: 0, on: true },
+    speaker: { freq: 500, amp: 1, phase: 0, on: true, speed: 0 }, // speed in m/s along its angle
     linespeaker: { size: 80, freq: 500, amp: 1, phase: 0, on: true },
     wall: { w: 6, h: 100 },         // w = thickness, h = length
     absorber: { w: 30, h: 80 },
@@ -61,7 +61,7 @@
     ['stb.measure', ['mic', 'ruler']],
     ['toolbox.draw', ['shapewall']]
   ];
-  const ROTATES = { linespeaker: 1, wall: 1, absorber: 1, dish: 1, shapewall: 1, ruler: 1 };
+  const ROTATES = { speaker: 1, linespeaker: 1, wall: 1, absorber: 1, dish: 1, shapewall: 1, ruler: 1 };
   const isSource = o => o.type === 'speaker' || o.type === 'linespeaker';
 
   let nextId = 1;
@@ -126,7 +126,9 @@
       make('wall', 180, 34, 0, { h: 68 }), make('wall', 180, 100, 0, { h: 34 }), make('wall', 180, 166, 0, { h: 68 })],
     dish: () => [make('linespeaker', 40, 100, 0, { size: 150, freq: 1500 }),
       make('dish', 330, 100, 180, { size: 120, focal: 30 }), make('mic', 300, 100)],
-    cancel: () => [make('speaker', 120, 70), make('speaker', 120, 130, 0, { phase: 180 }), make('mic', 260, 100)]
+    cancel: () => [make('speaker', 120, 70), make('speaker', 120, 130, 0, { phase: 180 }), make('mic', 260, 100)],
+    doppler: () => [make('speaker', 60, 100, 0, { freq: 800, speed: 150 }), make('mic', 340, 100), make('mic', 20, 160)],
+    boom: () => [make('speaker', 40, 100, 0, { freq: 800, speed: 450 })]
   };
 
   function load() {
@@ -183,7 +185,7 @@
 
   // Turn the objects into wall / damping / source cells. Only redone when something changed.
   function raster() {
-    const key = JSON.stringify([state.objs, state.open]);
+    const key = JSON.stringify([state.objs.map(o => (o.speed > 0 ? Object.assign({}, o, { x: 0, y: 0 }) : o)), state.open]);
     if (key === rasterKey) return;
     rasterKey = key;
     wall.fill(0);
@@ -249,6 +251,15 @@
     simT += DT;
     sources.forEach(s => {
       const o = s.o;
+      if (o.type === 'speaker' && o.speed > 0) {
+        // moving speaker: move it a tiny bit every step and bounce at the table edge
+        const d = dirOf(o.angle), stepCm = o.speed * 100 * DT;
+        o.x += d.x * stepCm; o.y += d.y * stepCm;
+        if (o.x < 5 || o.x > TW - 5) { o.angle = wrap(180 - o.angle); o.x = clamp(o.x, 5, TW - 5); }
+        if (o.y < 5 || o.y > TH - 5) { o.angle = wrap(-o.angle); o.y = clamp(o.y, 5, TH - 5); }
+        const c = cellOf(o.x, o.y);
+        s.cells = [c, c - 1, c + 1, c - NX, c + NX]; s.w = [1, 0.5, 0.5, 0.5, 0.5];
+      }
       if (!o.on) { delete startT[o.id]; return; }
       // the speaker cone sets the air pressure right in front of it (a driven boundary)
       // fade in over 3 vibrations, like a real speaker cone that can't jump to full movement
@@ -291,21 +302,34 @@
     if (ac && ac.state === 'suspended') ac.resume();
     if (!id) Object.keys(tones).forEach(f => { tones[f].g.gain.setTargetAtTime(0, ac.currentTime, 0.05); });
   }
+  // Pitch heard at the microphone. A moving speaker gives the Doppler shift
+  // f' = f / (1 - v·û / c), where û points from the speaker towards the microphone.
+  function heardFreq(src, mic) {
+    if (!(src.speed > 0)) return src.freq;
+    const to = sub(V(mic.x, mic.y), V(src.x, src.y)), d = len(to) || 1;
+    const vToward = src.speed * dot(dirOf(src.angle), mul(to, 1 / d));
+    return src.freq / (1 - clamp(vToward / C_AIR, -0.9, 0.9));
+  }
   function updateListen() {
     if (!listenId || !ac) return;
-    if (!objs().some(o => o.id === listenId)) { setListen(null); return; }
-    const freqs = {};
-    objs().forEach(o => { if (isSource(o) && o.on) freqs[o.freq] = 1; });
-    Object.keys(tones).forEach(f => { if (!freqs[f]) { tones[f].g.gain.setTargetAtTime(0, ac.currentTime, 0.05); } });
-    Object.keys(freqs).forEach(f => {
-      if (!tones[f]) {
+    const mic = objs().find(o => o.id === listenId);
+    if (!mic) { setListen(null); return; }
+    // one tone per pitch heard (speakers with the same pitch already add up in the air);
+    // a small pool of oscillators glides to the right pitches
+    const pitches = {};
+    objs().forEach(o => { if (isSource(o) && o.on) pitches[Math.round(heardFreq(o, mic))] = 1; });
+    const list = Object.keys(pitches).map(Number).sort((x, y) => x - y).slice(0, 8);
+    list.forEach((f, i) => {
+      if (!tones[i]) {
         const osc = ac.createOscillator(), g = ac.createGain();
-        osc.frequency.value = +f; g.gain.value = 0; osc.connect(g); g.connect(master); osc.start();
-        tones[f] = { osc, g };
+        osc.frequency.value = f; g.gain.value = 0; osc.connect(g); g.connect(master); osc.start();
+        tones[i] = { osc, g };
       }
-      const a = paused ? 0 : Math.min(1, toneAmp(listenId, +f) * 1.2);
-      tones[f].g.gain.setTargetAtTime(a, ac.currentTime, 0.06);
+      tones[i].osc.frequency.setTargetAtTime(f, ac.currentTime, 0.04);
+      const a = paused ? 0 : Math.min(1, toneAmp(listenId, f) * 1.2);
+      tones[i].g.gain.setTargetAtTime(a, ac.currentTime, 0.06);
     });
+    Object.keys(tones).forEach(i => { if (+i >= list.length) tones[i].g.gain.setTargetAtTime(0, ac.currentTime, 0.05); });
   }
 
   function micLevel(id) {
@@ -457,6 +481,12 @@
     const wallFill = th.dark ? '#cfd6df' : '#4a5361';
     switch (o.type) {
       case 'speaker': local(o, () => {
+        if (o.speed > 0) {
+          const L = 14 + Math.min(30, o.speed / 10);
+          ctx.strokeStyle = th.accent; ctx.fillStyle = th.accent; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(9 + L, 0); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(13 + L, 0); ctx.lineTo(7 + L, -3.5); ctx.lineTo(7 + L, 3.5); ctx.closePath(); ctx.fill();
+        }
         ctx.fillStyle = '#2a313b'; roundRect(-10, -8, 9, 16, 2); ctx.fill();
         ctx.fillStyle = o.on ? '#4a5463' : '#3a414b';
         ctx.beginPath(); ctx.moveTo(-1, -4); ctx.lineTo(7, -9); ctx.lineTo(7, 9); ctx.lineTo(-1, 4); ctx.closePath(); ctx.fill();
@@ -1058,6 +1088,10 @@
         b.addEventListener('click', () => { o.phase = v; save(); renderPanel(); }); seg.append(b);
       });
       ph.append(seg); panel.append(ph, help('sinfo.phase'));
+      if (o.type === 'speaker') {
+        panel.append(rangeField('prop.speed', 0, 500, 1, () => o.speed || 0, v => { o.speed = v; }, 'm/s'));
+        panel.append(help('sinfo.speed'));
+      }
       const chk = el('label', 'check'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = o.on;
       cb.addEventListener('change', () => { o.on = cb.checked; save(); });
       chk.append(cb, el('span', null, t('prop.on'))); panel.append(chk);
@@ -1099,6 +1133,7 @@
     if (!active || !view.cw) return;
     raster();
     if (!paused) for (let k = 0; k < STEPS; k++) step();
+    if (!paused && objs().some(o => o.speed > 0)) { syncPanel(); saveSoon(); }
     draw();
     updateListen();
     micBars.forEach(m => {
@@ -1121,7 +1156,7 @@
         physics: `2D wave equation, speed of sound ${C_AIR} m/s, shown ${SLOWMO} times slower`,
         edges: state.open ? 'open (waves leave the table)' : 'closed room (edges reflect)',
         object_types: {
-          speaker: 'point sound source; freq Hz 100-2500, amp 0-1, phase 0 or 180, on',
+          speaker: 'point sound source; freq Hz 100-2500, amp 0-1, phase 0 or 180, on, speed m/s 0-500 (moves along its angle, bounces at edges: Doppler effect, faster than 343 m/s gives a Mach cone)',
           linespeaker: 'line of sound sources making straight (plane) waves; size cm, freq, amp, phase, on',
           wall: 'hard wall that reflects sound; w = thickness cm, h = length cm',
           absorber: 'soft foam that absorbs sound; w, h cm',
@@ -1148,6 +1183,7 @@
         if (k === 'freq') v = clamp(Number(v), 100, 2500);
         if (k === 'amp') v = clamp(Number(v), 0, 1);
         if (k === 'phase') v = Number(v) >= 90 ? 180 : 0;
+        if (k === 'speed') v = clamp(Number(v), 0, 500);
         o[k] = v;
       });
       switch (name) {

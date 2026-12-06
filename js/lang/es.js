@@ -267,6 +267,10 @@ NO.i18n.add('es', {
     'toast.copyFailed': 'Copia el enlace:',
     'toast.copied': '¡Enlace copiado! Pégalo y envíaselo a alguien.',
     'act.share': 'Compartir experimento',
+    'preset.boom': 'Estampido sónico',
+    'preset.doppler': 'Doppler',
+    'sinfo.speed': 'Si el altavoz se mueve, las ondas se juntan delante y se separan detrás. Por eso suena más agudo cuando se acerca y más grave cuando se aleja. Es el efecto Doppler. Más rápido que el sonido (343 m/s) se produce un estampido sónico.',
+    'prop.speed': 'Velocidad',
     'ai.close': 'Cerrar'
   }
 });

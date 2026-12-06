@@ -267,6 +267,10 @@ NO.i18n.add('so', {
     'toast.copyFailed': 'Koobiyee xiriirka:',
     'toast.copied': 'Xiriirka waa la koobiyeeyay! Dhaji oo u dir qof.',
     'act.share': 'La wadaag tijaabada',
+    'preset.boom': 'Qarax cod',
+    'preset.doppler': 'Doppler',
+    'sinfo.speed': 'Haddii sameecaddu dhaqaaqdo, mowjaduhu hortiisa way isu soo dhowaadaan, gadaashiisana way kala fogaadaan. Markaas codku wuu dhuubanaa marka uu kuu soo dhowaado, wuuna qaro weynaadaa marka uu fogaado. Taas waxaa la yiraahdaa saameynta Doppler. Ka dheereeya codka (343 m/s) wuxuu keenaa qarax cod.',
+    'prop.speed': 'Xawaare',
     'ai.close': 'Xir'
   }
 });
