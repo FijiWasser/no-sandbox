@@ -255,6 +255,11 @@ NO.i18n.add('sv', {
     'try.stb.3': 'Rikta en linjehögtalare mot ljudspegeln och ställ mikrofonen i punkten F.',
     'preset.dish': 'Ljudspegel',
     'preset.cancel': 'Ljud som tar ut varandra',
+    'obj.ruler': 'Linjal',
+    'info.ruler': 'Linjalen mäter avstånd i centimeter. Ljuset går rakt igenom den. Vrid och dra i den för att mäta, till exempel hur långt det är från linsen till punkten F.',
+    'sobj.ruler': 'Linjal',
+    'sinfo.ruler': 'Mät avstånd i centimeter. Ljudet påverkas inte. Mät till exempel avståndet mellan två toppar, det är våglängden.',
+    'tip.stb': 'Dra ut högtalare, väggar och mikrofoner från listan och se hur ljudet sprids och studsar!',
     'ai.close': 'Stäng'
   }
 });

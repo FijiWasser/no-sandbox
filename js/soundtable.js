@@ -51,16 +51,17 @@
     absorber: { w: 30, h: 80 },
     dish: { size: 90, focal: 30 },  // parabolic sound mirror
     mic: {},
+    ruler: { size: 100 },
     shapewall: { pts: [], closed: false }
   };
   const TYPES = Object.keys(DEFAULTS);
   const GROUPS = [
     ['stb.sources', ['speaker', 'linespeaker']],
     ['stb.walls', ['wall', 'dish', 'absorber']],
-    ['stb.measure', ['mic']],
+    ['stb.measure', ['mic', 'ruler']],
     ['toolbox.draw', ['shapewall']]
   ];
-  const ROTATES = { linespeaker: 1, wall: 1, absorber: 1, dish: 1, shapewall: 1 };
+  const ROTATES = { linespeaker: 1, wall: 1, absorber: 1, dish: 1, shapewall: 1, ruler: 1 };
   const isSource = o => o.type === 'speaker' || o.type === 'linespeaker';
 
   let nextId = 1;
@@ -76,7 +77,7 @@
     switch (o.type) {
       case 'speaker': return 12;
       case 'mic': return 8;
-      case 'linespeaker': return o.size / 2;
+      case 'linespeaker': case 'ruler': return o.size / 2;
       case 'wall': case 'absorber': return Math.hypot(o.w, o.h) / 2;
       case 'dish': return Math.max(o.size / 2, o.focal) + 4;
       case 'shapewall': return Math.max(10, ...o.pts.map(p => len(p)));
@@ -91,6 +92,7 @@
       case 'speaker': return Math.max(0, len(l) - 9);
       case 'mic': return Math.max(0, len(l) - 5);
       case 'linespeaker': return Math.max(0, Math.hypot(l.x, Math.max(0, Math.abs(l.y) - o.size / 2)) - 3);
+      case 'ruler': return Math.max(0, Math.hypot(Math.max(0, Math.abs(l.x) - o.size / 2), l.y) - 1.5);
       case 'wall': case 'absorber':
         return Math.hypot(Math.max(0, Math.abs(l.x) - o.w / 2), Math.max(0, Math.abs(l.y) - o.h / 2));
       case 'dish': {
@@ -275,8 +277,10 @@
   // ---------- view ----------
   let canvas, ctx, stage, panel, th = {};
   const view = { s: 1, ox: 0, oy: 0, dpr: 1, cw: 0, ch: 0 };
-  const VIEW_TOP = 64, VIEW_PAD = 20, VIEW_BOTTOM = 48;
-  const tableScale = () => Math.max(0.2, Math.min((view.cw - 2 * VIEW_PAD) / TW, (view.ch - VIEW_TOP - VIEW_BOTTOM) / TH));
+  const VIEW_PAD = 20, VIEW_BOTTOM = 48;
+  // top of the free area: just below the buttons at the top of the table (they wrap on phones)
+  const viewTop = () => { const b = stage && stage.querySelector('.stage-bar'); return b ? Math.max(56, b.offsetTop + b.offsetHeight + 8) : 64; };
+  const tableScale = () => Math.max(0.2, Math.min((view.cw - 2 * VIEW_PAD) / TW, (view.ch - viewTop() - VIEW_BOTTOM) / TH));
   const minS = () => tableScale() * 0.9;
   const maxS = () => tableScale() * 8;
   let active = false;
@@ -302,9 +306,9 @@
     clampView();
   }
   function clampView() {
-    const tw = TW * view.s, thh = TH * view.s, aw = view.cw - 2 * VIEW_PAD, ah = view.ch - VIEW_TOP - VIEW_BOTTOM;
+    const tw = TW * view.s, thh = TH * view.s, aw = view.cw - 2 * VIEW_PAD, ah = view.ch - viewTop() - VIEW_BOTTOM;
     view.ox = tw <= aw ? (view.cw - tw) / 2 : clamp(view.ox, view.cw - VIEW_PAD - tw, VIEW_PAD);
-    view.oy = thh <= ah ? VIEW_TOP + (ah - thh) / 2 : clamp(view.oy, view.ch - VIEW_BOTTOM - thh, VIEW_TOP);
+    view.oy = thh <= ah ? viewTop() + (ah - thh) / 2 : clamp(view.oy, view.ch - VIEW_BOTTOM - thh, viewTop());
   }
   function zoomAt(f, sx, sy) {
     const s2 = clamp(view.s * f, minS(), maxS());
@@ -348,6 +352,36 @@
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
   }
+  // Measuring ruler: drawn along its own x axis, length o.size (U = units per cm).
+  function drawRulerObj(ctx, o, U, th, view, rad, label) {
+    const L = o.size, Wd = 2.6 * U;
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    ctx.rotate(-rad(o.angle));
+    ctx.fillStyle = th.dark ? 'rgba(255, 210, 63, 0.88)' : 'rgba(255, 196, 0, 0.92)';
+    ctx.fillRect(-L / 2, -Wd / 2, L, Wd);
+    ctx.strokeStyle = 'rgba(60, 45, 0, 0.9)';
+    ctx.lineWidth = 1 / view.s;
+    ctx.strokeRect(-L / 2, -Wd / 2, L, Wd);
+    const cmPx = U * view.s;
+    const step = cmPx >= 5 ? 1 : cmPx >= 1 ? 5 : 10;
+    for (let c = 0; c <= L / U + 1e-6; c += step) {
+      const x = -L / 2 + c * U, big = Math.round(c) % 10 === 0, mid = Math.round(c) % 5 === 0;
+      const h = (big ? 0.55 : mid ? 0.38 : 0.22) * Wd;
+      ctx.beginPath(); ctx.moveTo(x, -Wd / 2); ctx.lineTo(x, -Wd / 2 + h); ctx.stroke();
+    }
+    // length label, always upright and readable
+    const fs = 13 / view.s;
+    ctx.font = `700 ${fs}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const flip = Math.cos(rad(o.angle)) < 0;
+    ctx.translate(0, Wd * 0.15);
+    if (flip) ctx.rotate(Math.PI);
+    ctx.fillStyle = '#2a2000';
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+  }
+
   function local(o, fn) { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(-rad(o.angle)); fn(); ctx.restore(); }
 
   function draw() {
@@ -418,6 +452,7 @@
         ctx.fillStyle = '#e8ecf1'; ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = th.accent; ctx.lineWidth = 1; ctx.stroke();
       }); break;
+      case 'ruler': drawRulerObj(ctx, o, 1, th, view, rad, Math.round(o.size) + ' cm'); break;
       case 'shapewall': {
         const W = shapeWorld(o);
         ctx.beginPath(); W.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
@@ -455,7 +490,7 @@
     const { dpr } = view, W = 96, H = 38;
     const sx = view.ox + o.x * view.s, sy = view.oy + o.y * view.s;
     let x0 = sx - W / 2, y0 = sy - 14 - H;
-    if (y0 < VIEW_TOP) y0 = sy + 16;
+    if (y0 < viewTop()) y0 = sy + 16;
     x0 = clamp(x0, 4, view.cw - W - 4);
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -547,6 +582,7 @@
   function resizeObj(o, f) {
     switch (o.type) {
       case 'linespeaker': o.size = clamp(o.size * f, 10, 200); break;
+      case 'ruler': o.size = clamp(o.size * f, 5, TW); break;
       case 'wall': o.h = clamp(o.h * f, 5, 200); break;
       case 'absorber': o.w = clamp(o.w * f, 5, 200); o.h = clamp(o.h * f, 5, 200); break;
       case 'dish': o.size = clamp(o.size * f, 20, 200); o.focal = clamp(o.focal * f, 8, 100); break;
@@ -824,7 +860,7 @@
     active = on;
     if (toolsEl) toolsEl.style.display = on ? '' : 'none';
     if (!on) { [editBar, trashEl, zoomSlider, drawHintEl].forEach(x => x && x.classList.remove('show')); stopDraw(); }
-    else { view.cw = 0; resize(); }
+    else { view.cw = 0; resize(); NO.app.tip(stage, 'tip.stb', 'no.tip.stb'); }
   }
 
   // ---------- toolbox ----------
@@ -835,6 +871,7 @@
       wall: '<rect x="10" y="3" width="4" height="18" fill="#cfd6df"/>',
       absorber: '<rect x="6" y="4" width="12" height="16" fill="rgba(214,170,110,.45)" stroke="#ebc38c"/><path d="M9 5v14M12 5v14M15 5v14" stroke="#ebc38c" stroke-width="0.8" stroke-dasharray="2 1.5"/>',
       dish: '<path d="M16 3c-10 4-10 14 0 18" stroke="#cfd6df" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M10 10.5l3 3M13 10.5l-3 3" stroke="#6b8dff" stroke-width="1.4"/>',
+      ruler: '<rect x="2" y="8" width="20" height="8" rx="1" fill="#ffd23f"/><path d="M5 8v3M8 8v2M11 8v3M14 8v2M17 8v3M20 8v2" stroke="#3c2d00" stroke-width="1"/>',
       mic: '<circle cx="12" cy="9" r="4.5" fill="#e8ecf1" stroke="#6b8dff"/><path d="M12 13.5V20M8.5 20h7" stroke="#8d97a3" stroke-width="1.6" stroke-linecap="round"/>',
       shapewall: '<path d="M3 17L9 7L15 15L21 6" stroke="#cfd6df" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3" cy="17" r="1.6" fill="#fff"/><circle cx="21" cy="6" r="1.6" fill="#fff"/>'
     };
@@ -983,6 +1020,7 @@
       chk.append(cb, el('span', null, t('prop.on'))); panel.append(chk);
     }
     if (o.type === 'linespeaker') panel.append(rangeField('prop.length', 10, 200, 1, () => o.size, v => { o.size = v; }, 'cm'));
+    if (o.type === 'ruler') panel.append(rangeField('prop.length', 5, TW, 1, () => o.size, v => { o.size = v; }, 'cm'));
     if (o.type === 'wall') {
       panel.append(rangeField('prop.length', 5, 200, 1, () => o.h, v => { o.h = v; }, 'cm'));
       panel.append(rangeField('prop.thickness', 3, 40, 1, () => o.w, v => { o.w = v; }, 'cm'));
@@ -1042,6 +1080,7 @@
           absorber: 'soft foam that absorbs sound; w, h cm',
           dish: 'parabolic sound mirror that focuses sound at its focus; size cm, focal cm; opens towards its angle',
           mic: 'microphone that measures the sound level',
+          ruler: 'measuring ruler; size = length in cm (does not affect sound)',
           shapewall: 'wall the student drew; pts relative to x,y'
         },
         objects: objs().map(pub), selected: selId, presets: Object.keys(PRESETS)

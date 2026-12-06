@@ -255,6 +255,11 @@ NO.i18n.add('en', {
     'try.stb.3': 'Aim a line speaker at the sound mirror and put the microphone at point F.',
     'preset.dish': 'Sound mirror',
     'preset.cancel': 'Sounds that cancel',
+    'obj.ruler': 'Ruler',
+    'info.ruler': 'The ruler measures distance in centimetres. Light goes straight through it. Turn and drag it to measure, for example how far it is from the lens to point F.',
+    'sobj.ruler': 'Ruler',
+    'sinfo.ruler': 'Measure distances in centimetres. The sound is not affected. For example, measure the distance between two peaks, that is the wavelength.',
+    'tip.stb': 'Drag speakers, walls and microphones from the list and watch how the sound spreads and bounces!',
     'ai.close': 'Close'
   }
 });

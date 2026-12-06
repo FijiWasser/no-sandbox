@@ -255,6 +255,11 @@ NO.i18n.add('tr', {
     'try.stb.3': 'Çizgi hoparlörü ses aynasına doğru çevir ve mikrofonu F noktasına koy.',
     'preset.dish': 'Ses aynası',
     'preset.cancel': 'Birbirini yok eden sesler',
+    'obj.ruler': 'Cetvel',
+    'info.ruler': 'Cetvel uzaklığı santimetre olarak ölçer. Işık içinden düz geçer. Ölçmek için döndür ve sürükle, örneğin mercekten F noktasına olan uzaklığı.',
+    'sobj.ruler': 'Cetvel',
+    'sinfo.ruler': 'Uzaklıkları santimetre olarak ölç. Ses etkilenmez. Örneğin iki tepe arasındaki uzaklığı ölç; bu dalga boyudur.',
+    'tip.stb': 'Listeden hoparlör, duvar ve mikrofon sürükle ve sesin nasıl yayılıp sektiğini izle!',
     'ai.close': 'Kapat'
   }
 });

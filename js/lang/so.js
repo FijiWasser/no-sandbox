@@ -255,6 +255,11 @@ NO.i18n.add('so', {
     'try.stb.3': 'Sameecad xariiq ah u jeedi muraayadda codka oo makarafoonka dhig barta F.',
     'preset.dish': 'Muraayad cod',
     'preset.cancel': 'Codad is baabi’iya',
+    'obj.ruler': 'Mastarad',
+    'info.ruler': 'Mastaradu waxay cabbirtaa masaafada sentimitir. Iftiinku si toos ah ayuu u dhex maraa. Wareeji oo jiid si aad u cabbirto, tusaale ahaan masaafada lens-ka ilaa barta F.',
+    'sobj.ruler': 'Mastarad',
+    'sinfo.ruler': 'Cabbir masaafooyinka sentimitir. Codka wax isma beddelaan. Tusaale ahaan cabbir masaafada u dhaxaysa laba caaraddood; taasi waa dhererka mowjadda.',
+    'tip.stb': 'Liiska ka soo jiid sameecado, derbiyo iyo makarafoonno oo daawo sida codku u faafo oo u boodo!',
     'ai.close': 'Xir'
   }
 });

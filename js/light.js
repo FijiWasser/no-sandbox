@@ -82,6 +82,7 @@
     dlens: { size: 100, focal: 150 },
     filter: { size: 130, color: 'red' },
     screen: { size: 240 },
+    ruler: { size: 300 },
     // shapes you draw yourself: pts are corner points relative to the centre (unrotated)
     shapeglass: { pts: [], material: 'glass', n: 1.5168 },
     shapemirror: { pts: [], closed: false }
@@ -95,7 +96,7 @@
     ['toolbox.sources', ['laser', 'lamp']],
     ['toolbox.mirrors', ['mirror', 'concave', 'convex', 'splitter']],
     ['toolbox.glass', ['lens', 'dlens', 'block', 'prism', 'semicircle']],
-    ['toolbox.other', ['filter', 'screen']],
+    ['toolbox.other', ['filter', 'screen', 'ruler']],
     ['toolbox.draw', ['shapeglass', 'shapemirror']]
   ];
 
@@ -200,6 +201,10 @@
         const top = segSurf(fa[fa.length - 1], ba[0], 'glass', o); top.n = v;
         const bot = segSurf(ba[ba.length - 1], fa[0], 'glass', o); bot.n = mul(v, -1);
         return { surfs: [front, back, top, bot], body };
+      }
+      case 'ruler': { // measuring only: light passes straight through
+        const a = add(c, mul(u, o.size / 2)), b = sub(c, mul(u, o.size / 2));
+        return { surfs: [], line: [a, b] };
       }
       case 'mirror': case 'splitter': case 'filter': case 'screen': {
         const a = add(c, mul(v, o.size / 2)), b = sub(c, mul(v, o.size / 2));
@@ -496,9 +501,11 @@
   // ---------- zoom & pan ----------
   // "100 %" means the whole table fits on the screen. You can't zoom out further
   // than slightly past that, and you can zoom in up to 4 units per pixel.
-  const VIEW_TOP = 64, VIEW_PAD = 20;
+  const VIEW_PAD = 20;
+  // top of the free area: just below the buttons at the top of the table (they wrap on phones)
+  const viewTop = () => { const b = stage && stage.querySelector('.stage-bar'); return b ? Math.max(56, b.offsetTop + b.offsetHeight + 8) : 64; };
   const viewBottom = () => (bench() ? 48 : VIEW_PAD);
-  const tableScale = () => Math.max(0.02, Math.min((view.cw - 2 * VIEW_PAD) / TABLE_W, (view.ch - VIEW_TOP - viewBottom()) / TABLE_H));
+  const tableScale = () => Math.max(0.02, Math.min((view.cw - 2 * VIEW_PAD) / TABLE_W, (view.ch - viewTop() - viewBottom()) / TABLE_H));
   const minS = () => tableScale() * 0.9;
   const MAX_S = 4;
 
@@ -511,7 +518,7 @@
     });
     if (!isFinite(x0)) { x0 = 0; y0 = AXIS - H / 2; x1 = W; y1 = AXIS + H / 2; }
     if (bench()) { y0 = Math.min(y0, AXIS - 200); y1 = Math.max(y1, AXIS + 200); }
-    const top = VIEW_TOP, bottom = viewBottom() + 8, pad = 32;
+    const top = viewTop(), bottom = viewBottom() + 8, pad = 32;
     view.s = clamp(Math.min((view.cw - 2 * pad) / (x1 - x0), (view.ch - top - bottom) / (y1 - y0)), minS(), 2);
     view.ox = view.cw / 2 - (x0 + x1) / 2 * view.s;
     view.oy = top + (view.ch - top - bottom) / 2 - (y0 + y1) / 2 * view.s;
@@ -563,7 +570,7 @@
 
   // Keep the table on screen: centred when it all fits, otherwise no scrolling past its edges.
   function clampView() {
-    const m = VIEW_PAD, top = VIEW_TOP, bottom = viewBottom();
+    const m = VIEW_PAD, top = viewTop(), bottom = viewBottom();
     const tw = TABLE_W * view.s, thh = TABLE_H * view.s;
     const aw = view.cw - 2 * m, ah = view.ch - top - bottom;
     view.ox = tw <= aw ? (view.cw - tw) / 2 : clamp(view.ox, view.cw - m - tw, m);
@@ -816,6 +823,36 @@
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   }
 
+  // Measuring ruler: drawn along its own x axis, length o.size (U = units per cm).
+  function drawRulerObj(ctx, o, U, th, view, rad, label) {
+    const L = o.size, Wd = 2.6 * U;
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    ctx.rotate(-rad(o.angle));
+    ctx.fillStyle = th.dark ? 'rgba(255, 210, 63, 0.88)' : 'rgba(255, 196, 0, 0.92)';
+    ctx.fillRect(-L / 2, -Wd / 2, L, Wd);
+    ctx.strokeStyle = 'rgba(60, 45, 0, 0.9)';
+    ctx.lineWidth = 1 / view.s;
+    ctx.strokeRect(-L / 2, -Wd / 2, L, Wd);
+    const cmPx = U * view.s;
+    const step = cmPx >= 5 ? 1 : cmPx >= 1 ? 5 : 10;
+    for (let c = 0; c <= L / U + 1e-6; c += step) {
+      const x = -L / 2 + c * U, big = Math.round(c) % 10 === 0, mid = Math.round(c) % 5 === 0;
+      const h = (big ? 0.55 : mid ? 0.38 : 0.22) * Wd;
+      ctx.beginPath(); ctx.moveTo(x, -Wd / 2); ctx.lineTo(x, -Wd / 2 + h); ctx.stroke();
+    }
+    // length label, always upright and readable
+    const fs = 13 / view.s;
+    ctx.font = `700 ${fs}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const flip = Math.cos(rad(o.angle)) < 0;
+    ctx.translate(0, Wd * 0.15);
+    if (flip) ctx.rotate(Math.PI);
+    ctx.fillStyle = '#2a2000';
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+  }
+
   function polyPath(pts) {
     ctx.beginPath();
     pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
@@ -922,6 +959,9 @@
         ctx.beginPath(); ctx.arc(A.c.x, A.c.y, A.r, -rad(A.a0), -rad(A.a0 + A.span), true); ctx.stroke();
         break;
       }
+      case 'ruler':
+        drawRulerObj(ctx, o, CM, th, view, rad, (o.size / CM).toFixed(1) + ' cm');
+        break;
       case 'shapeglass': {
         const gl = GLASS();
         polyPath(g.body);
@@ -1179,6 +1219,7 @@
     if (o.type === 'lamp' && o.beam === 'point') o.spread = clamp(o.spread * f, 5, 170);
     else if (o.type === 'block') { o.w = clamp(o.w * f, 30, 800); o.h = clamp(o.h * f, 30, 800); }
     else if (o.type === 'semicircle') o.size = clamp(o.size * f, 30, 400);
+    else if (o.type === 'ruler') o.size = clamp(o.size * f, 10, TABLE_W);
     else o.size = clamp(o.size * f, 30, 600);
     syncPanel();
     requestDraw();
@@ -1597,7 +1638,8 @@
       filter: `<rect x="10" y="3" width="4" height="18" rx="1" fill="rgba(255,77,94,.7)"/>`,
       shapeglass: `<path d="M4 18L7 6L15 4L20 12L13 20Z" ${glass}/><circle cx="4" cy="18" r="1.6" fill="#fff"/><circle cx="7" cy="6" r="1.6" fill="#fff"/><circle cx="15" cy="4" r="1.6" fill="#fff"/><circle cx="20" cy="12" r="1.6" fill="#fff"/>`,
       shapemirror: `<path d="M3 17L9 7L15 15L21 6" ${silver}/><circle cx="3" cy="17" r="1.6" fill="#fff"/><circle cx="21" cy="6" r="1.6" fill="#fff"/>`,
-      screen: `<rect x="10" y="3" width="4" height="18" rx="1" fill="#e9edf2"/>`
+      screen: `<rect x="10" y="3" width="4" height="18" rx="1" fill="#e9edf2"/>`,
+      ruler: `<rect x="2" y="8" width="20" height="8" rx="1" fill="#ffd23f"/><path d="M5 8v3M8 8v2M11 8v3M14 8v2M17 8v3M20 8v2" stroke="#3c2d00" stroke-width="1"/>`
     };
     return `<svg viewBox="0 0 24 24">${ico[type]}</svg>`;
   }
@@ -1861,6 +1903,9 @@
       case 'semicircle':
         basic.push(rangeField(o, 'size', 'prop.size', 3, 40, 1, cmShow, cmSet, ' cm'));
         break;
+      case 'ruler':
+        basic.push(rangeField(o, 'size', 'prop.length', 1, TABLE_W / CM, 0.5, cmShow, cmSet, ' cm'));
+        break;
       case 'shapeglass': case 'shapemirror':
         break; // size: use the + / − buttons or the scroll wheel; shape: drag the corner dots
       default:
@@ -1929,7 +1974,7 @@
           mirror: 'flat mirror; size', concave: 'concave mirror; focal (cm); size', convex: 'convex mirror; focal; size',
           splitter: 'half-silvered mirror: half reflects, half passes', lens: 'converging lens; focal; size', dlens: 'diverging lens; focal; size',
           block: 'glass block; w, h (cm); material: glass, acrylic, water, diamond; n', prism: 'triangular prism; size; material; n',
-          semicircle: 'half-circle glass; size = radius; material; n', filter: 'colour filter; color: red, yellow, green, blue', screen: 'screen that catches light; size',
+          semicircle: 'half-circle glass; size = radius; material; n', filter: 'colour filter; color: red, yellow, green, blue', screen: 'screen that catches light; size', ruler: 'measuring ruler, light passes through; size = length',
           shapeglass: 'glass shape drawn by the student; pts = corner points in cm relative to x,y; material; n', shapemirror: 'mirror shape drawn by the student (silver on both sides); pts; closed'
         },
         objects: objs().map(toPublic),

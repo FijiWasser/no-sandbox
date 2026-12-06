@@ -255,6 +255,11 @@ NO.i18n.add('es', {
     'try.stb.3': 'Apunta un altavoz en línea al espejo de sonido y pon el micrófono en el punto F.',
     'preset.dish': 'Espejo de sonido',
     'preset.cancel': 'Sonidos que se anulan',
+    'obj.ruler': 'Regla',
+    'info.ruler': 'La regla mide distancias en centímetros. La luz pasa a través de ella. Gírala y arrástrala para medir, por ejemplo, la distancia de la lente al punto F.',
+    'sobj.ruler': 'Regla',
+    'sinfo.ruler': 'Mide distancias en centímetros. El sonido no se ve afectado. Por ejemplo, mide la distancia entre dos crestas: esa es la longitud de onda.',
+    'tip.stb': '¡Arrastra altavoces, paredes y micrófonos desde la lista y mira cómo el sonido se extiende y rebota!',
     'ai.close': 'Cerrar'
   }
 });

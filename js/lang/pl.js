@@ -255,6 +255,11 @@ NO.i18n.add('pl', {
     'try.stb.3': 'Skieruj głośnik liniowy na lustro dźwiękowe i postaw mikrofon w punkcie F.',
     'preset.dish': 'Lustro dźwiękowe',
     'preset.cancel': 'Dźwięki, które się wygaszają',
+    'obj.ruler': 'Linijka',
+    'info.ruler': 'Linijka mierzy odległość w centymetrach. Światło przechodzi przez nią. Obracaj ją i przeciągaj, żeby mierzyć, na przykład odległość od soczewki do punktu F.',
+    'sobj.ruler': 'Linijka',
+    'sinfo.ruler': 'Mierz odległości w centymetrach. Dźwięk się nie zmienia. Zmierz na przykład odległość między dwoma szczytami — to jest długość fali.',
+    'tip.stb': 'Przeciągaj głośniki, ściany i mikrofony z listy i patrz, jak dźwięk się rozchodzi i odbija!',
     'ai.close': 'Zamknij'
   }
 });
