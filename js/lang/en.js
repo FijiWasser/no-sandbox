@@ -64,7 +64,7 @@ NO.i18n.add('en', {
     'color.blue': 'Blue',
     'color.violet': 'Purple',
     'color.yellow': 'Yellow',
-    'color.white': 'White light',
+    'color.white': 'Daylight',
     'mat.glass': 'Glass',
     'mat.acrylic': 'Plastic',
     'mat.water': 'Water',
@@ -273,6 +273,9 @@ NO.i18n.add('en', {
     'prop.speed': 'Speed',
     'mat.quartz': 'Quartz glass',
     'mat.flint': 'Flint glass',
+    'info.whites': 'White light can differ. Daylight has all colours evenly. A light bulb has more red and yellow. A white LED is a blue LED with a yellow layer, so it has a peak in blue. Send the light through a prism and compare!',
+    'color.led': 'White LED',
+    'color.warm': 'Light bulb',
     'ai.close': 'Close'
   }
 });

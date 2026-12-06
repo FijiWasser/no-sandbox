@@ -64,7 +64,7 @@ NO.i18n.add('es', {
     'color.blue': 'Azul',
     'color.violet': 'Morado',
     'color.yellow': 'Amarillo',
-    'color.white': 'Luz blanca',
+    'color.white': 'Luz del día',
     'mat.glass': 'Vidrio',
     'mat.acrylic': 'Plástico',
     'mat.water': 'Agua',
@@ -273,6 +273,9 @@ NO.i18n.add('es', {
     'prop.speed': 'Velocidad',
     'mat.quartz': 'Vidrio de cuarzo',
     'mat.flint': 'Vidrio flint',
+    'info.whites': 'La luz blanca puede ser distinta. La luz del día tiene todos los colores por igual. Una bombilla tiene más rojo y amarillo. Un LED blanco es un LED azul con una capa amarilla, así que tiene un pico en el azul. ¡Pasa la luz por un prisma y compara!',
+    'color.led': 'LED blanco',
+    'color.warm': 'Bombilla',
     'ai.close': 'Cerrar'
   }
 });

@@ -33,7 +33,9 @@
 
   // ---------- light & materials ----------
   // Real laser / LED wavelengths in nm (yellow = the sodium line).
-  const COLORS = { red: 650, green: 532, blue: 450, violet: 405, yellow: 589, white: null };
+  const COLORS = { red: 650, green: 532, blue: 450, violet: 405, yellow: 589, white: null, warm: null, led: null };
+  // the white light sources and which spectrum they have
+  const WHITE_KIND = { white: 'daylight', warm: 'warm', led: 'led' };
 
   // White light is split into these wavelengths when it is spread out (dispersion, filters).
   const SPECTRUM = [];
@@ -70,10 +72,31 @@
   const specIndex = {};
   SPECTRUM.forEach((l, i) => { specIndex[l] = i; });
 
+  // Spectra of the white light sources (share of energy at each sample, sums to 1):
+  //  daylight = CIE D65 (the sun through the sky)
+  //  warm     = a light bulb: a glowing filament at 2700 K, Planck's law of thermal radiation
+  //  led      = a white LED: a blue LED (450 nm) plus a yellow phosphor (broad, around 560 nm)
+  const normW = w => { const t = w.reduce((a, b) => a + b, 0); return w.map(v => v / t); };
+  const planck = (nm, T) => { const l = nm * 1e-9; return 1 / (l ** 5 * (Math.exp(1.4388e-2 / (l * T)) - 1)); };
+  const SPECTRA = {
+    daylight: SPEC_W,
+    warm: normW(SPECTRUM.map(l => planck(l, 2700))),
+    led: normW(SPECTRUM.map(l => 1.0 * Math.exp(-0.5 * ((l - 450) / 10) ** 2) + 0.6 * Math.exp(-0.5 * ((l - 565) / 48) ** 2))) // ≈ 5900 K cool white
+  };
+  // the colour each white source looks (daylight is exactly neutral white)
+  const WHITE_LIN = {};
+  Object.keys(SPECTRA).forEach(k => {
+    const c = [0, 0, 0];
+    SPECTRA[k].forEach((w, i) => SPEC_LIN[i].forEach((v, j) => { c[j] += w * v; }));
+    const m = Math.max(...c);
+    WHITE_LIN[k] = c.map(v => v / m);
+  });
+  const whiteRGB = kind => WHITE_LIN[kind].map(v => Math.round(255 * encode(v)));
+
   // Linear colour of light with energy I. Single colours (lasers) keep their full hue; a single
   // laser is shown at full brightness, dimmed a little for colours the eye sees poorly (violet).
-  function linColor(wl, I, fromWhite) {
-    if (wl == null) return [I, I, I];
+  function linColor(wl, I, fromWhite, sp) {
+    if (wl == null) return WHITE_LIN[sp || 'daylight'].map(v => v * I);
     if (fromWhite && specIndex[wl] != null) return SPEC_LIN[specIndex[wl]].map(v => v * I);
     const c = toGamut(xyzToLin(cieXYZ(wl))), m = Math.max(c[0], c[1], c[2]) || 1;
     const seen = 0.35 + 0.65 * Math.sqrt(Math.min(1, cieXYZ(wl)[1])); // brightness the eye sees
@@ -351,15 +374,16 @@
 
   function emit(o) {
     const u = dirOf(o.angle), v = perp(u), c = V(o.x, o.y), wl = COLORS[o.color];
+    const sp = WHITE_KIND[o.color]; // which white spectrum (if the light is white)
     const P = o.power == null ? 1 : o.power; // brightness 0..1
     const rays = [];
-    if (o.type === 'laser') rays.push({ o: add(c, mul(u, 35.5)), d: u, wl, I: P });
+    if (o.type === 'laser') rays.push({ o: add(c, mul(u, 35.5)), d: u, wl, sp, I: P });
     else if (o.type === 'lamp') {
       const n = clamp(Math.round(o.rays), 1, 25);
       for (let i = 0; i < n; i++) {
         const f = n === 1 ? 0 : i / (n - 1) - 0.5;
-        if (o.beam === 'parallel') rays.push({ o: add(add(c, mul(u, 15.5)), mul(v, f * o.size * 0.82)), d: u, wl, I: 0.85 * P });
-        else { const d = dirOf(o.angle + f * o.spread); rays.push({ o: add(c, mul(d, 17)), d, wl, I: 0.85 * P }); }
+        if (o.beam === 'parallel') rays.push({ o: add(add(c, mul(u, 15.5)), mul(v, f * o.size * 0.82)), d: u, wl, sp, I: 0.85 * P });
+        else { const d = dirOf(o.angle + f * o.spread); rays.push({ o: add(c, mul(d, 17)), d, wl, sp, I: 0.85 * P }); }
       }
     }
     return rays;
@@ -386,12 +410,12 @@
       const p = add(r.o, mul(r.d, bt));
       // r.k: a white ray split into N colours keeps k = N so the drawn brightness adds back up to white
       const vis = r.I * (r.k || 1);
-      segs.push({ a: r.o, b: p, wl: r.wl, I: r.I, k: r.k || 1 });
+      segs.push({ a: r.o, b: p, wl: r.wl, sp: r.sp, I: r.I, k: r.k || 1 });
       if (best.role === 'bound' || r.depth >= MAX_DEPTH) continue;
       if (best.o) hitCount[best.o.id] = (hitCount[best.o.id] || 0) + 1;
 
       const go = (d, I, wl = r.wl, k = r.k || 1) => {
-        if (I * k >= MIN_I) queue.push({ o: add(p, mul(norm(d), 0.02)), d: norm(d), wl, I, k, depth: r.depth + 1 });
+        if (I * k >= MIN_I) queue.push({ o: add(p, mul(norm(d), 0.02)), d: norm(d), wl, sp: r.sp, I, k, depth: r.depth + 1 });
       };
       const record = (N, dout, type, i, rr) => {
         if (hits.length < 400) hits.push({ o: best.o, p, N, din: r.d, dout: norm(dout), type, i, r: rr, I: vis });
@@ -422,14 +446,15 @@
           break;
         }
         case 'absorb':
-          if (best.o.type === 'screen') spots.push({ p, wl: r.wl, I: r.I, k: r.k || 1 });
+          if (best.o.type === 'screen') spots.push({ p, wl: r.wl, sp: r.sp, I: r.I, k: r.k || 1 });
           break;
         case 'filter': {
           // Each wavelength gets through with the filter's transmission T(λ).
           // White light is all colours, so only the matching part of it gets through.
           const T = FILTER_T[best.o.color];
           if (r.wl == null) {
-            SPECTRUM.forEach((wl, i) => { const tr = T(wl); if (tr > 0.01) go(r.d, r.I * SPEC_W[i] * tr, wl, SPECTRUM.length); });
+            const W = SPECTRA[r.sp || 'daylight'];
+            SPECTRUM.forEach((wl, i) => { const tr = T(wl); if (tr > 0.01) go(r.d, r.I * W[i] * tr, wl, SPECTRUM.length); });
           } else {
             const tr = T(r.wl);
             if (tr > 0.01) go(r.d, r.I * tr);
@@ -475,8 +500,9 @@
 
     if (r.wl == null) {
       // Each colour has its own refractive index, so white light splits up (dispersion).
+      const W = SPECTRA[r.sp || 'daylight'];
       SPECTRUM.forEach((wl, i) => {
-        const each = r.I * SPEC_W[i], sw = snell(nAt(o, wl));
+        const each = r.I * W[i], sw = snell(nAt(o, wl));
         if (!sw) go(refl, each, wl, SPECTRUM.length);
         else go(sw.d, each * (1 - sw.R), wl, SPECTRUM.length);
       });
@@ -872,7 +898,7 @@
     g.lineCap = 'round';
     g.globalCompositeOperation = 'lighter';
     for (const sg of segs) {
-      const c = linColor(sg.wl, sg.I * EXPOSURE, sg.k > 1);
+      const c = linColor(sg.wl, sg.I * EXPOSURE, sg.k > 1, sg.sp);
       if (Math.max(c[0], c[1], c[2]) < 0.004) continue;
       g.strokeStyle = strokeCol(c.map(v => v * 0.12), 1);   // soft glow (light scattered in air/dust)
       g.lineWidth = th.dark ? 8 : 6;
@@ -892,7 +918,7 @@
     g.save();
     g.globalCompositeOperation = 'lighter';
     spots.forEach(sp => {
-      const c = linColor(sp.wl, sp.I * EXPOSURE * 1.6, sp.k > 1);
+      const c = linColor(sp.wl, sp.I * EXPOSURE * 1.6, sp.k > 1, sp.sp);
       const r = Math.max(8, 9 / view.s); // at least 9 screen pixels so the colour can be seen
       const gr = g.createRadialGradient(sp.p.x, sp.p.y, 0, sp.p.x, sp.p.y, r);
       gr.addColorStop(0, strokeCol(c, 1));
@@ -1004,7 +1030,7 @@
       }
       case 'lamp': {
         local(o, () => {
-          const col = COLORS[o.color] == null ? [255, 244, 214] : wlRGB(COLORS[o.color]);
+          const col = COLORS[o.color] == null ? whiteRGB(WHITE_KIND[o.color] || 'daylight') : wlRGB(COLORS[o.color]);
           if (o.beam === 'parallel') {
             const h = o.size;
             const gr = ctx.createLinearGradient(-15, 0, 15, 0);
@@ -1918,8 +1944,9 @@
     const row = el('div', 'swatches');
     colors.forEach(name => {
       const b = el('button', 'swatch');
-      const col = o.type === 'filter' ? filterRGB(name) : wlRGB(COLORS[name]);
-      b.style.background = name === 'white' ? 'linear-gradient(135deg,#ff4d5e,#ffd23f,#3ddc84,#4ea8ff,#9b6cff)' : rgba(col, 1);
+      const col = o.type === 'filter' ? filterRGB(name) : COLORS[name] == null ? whiteRGB(WHITE_KIND[name] || 'daylight') : wlRGB(COLORS[name]);
+      b.style.background = WHITE_KIND[name] ? `radial-gradient(circle at 35% 35%, #fff, ${rgba(col, 1)} 70%)` : rgba(col, 1);
+      if (WHITE_KIND[name]) b.style.boxShadow = '0 0 0 1px var(--border), inset 0 0 0 1px rgba(0,0,0,0.15)';
       b.title = t('color.' + name);
       b.setAttribute('aria-label', b.title);
       b.setAttribute('aria-pressed', String(o.color === name));
@@ -2000,7 +2027,8 @@
         basic.push(rangeField(o, 'power', 'prop.power', 5, 100, 1, v => Math.round(v * 100), v => v / 100, ' %'));
         break;
       case 'lamp':
-        basic.push(swatchField(o, 'prop.color', ['white', 'red', 'yellow', 'green', 'blue', 'violet']));
+        basic.push(swatchField(o, 'prop.color', ['white', 'warm', 'led', 'red', 'yellow', 'green', 'blue', 'violet']));
+        basic.push(el('div', 'help', t('info.whites')));
         basic.push(rangeField(o, 'power', 'prop.power', 5, 100, 1, v => Math.round(v * 100), v => v / 100, ' %'));
         basic.push(selectField(o, 'beam', 'prop.beam', [['parallel', 'beam.parallel'], ['point', 'beam.point']]));
         basic.push(rangeField(o, 'rays', 'prop.rays', 1, 25, 1, v => v, v => v, ''));
@@ -2092,7 +2120,7 @@
         coordinates: 'x and y in cm from the top-left corner of the 200 x 100 cm table, y grows downward. angle in degrees, counter-clockwise, 0 = pointing right, 90 = up. For mirrors, lenses, filters and screens the angle is the direction of the surface normal (0 means the surface stands vertically).',
         object_types: {
           laser: 'one narrow beam; color: red, yellow, green, blue, violet, white; power: brightness 0.05-1',
-          lamp: 'several rays; beam: parallel or point; rays: 1-25; power: brightness 0.05-1; spread (degrees, point beam); size (cm, parallel beam)',
+          lamp: 'several rays; color: white (daylight), warm (light bulb, 2700 K), led (white LED), red, yellow, green, blue, violet; beam: parallel or point; rays: 1-25; power: brightness 0.05-1; spread (degrees, point beam); size (cm, parallel beam)',
           mirror: 'flat mirror; size', concave: 'concave mirror; focal (cm); size', convex: 'convex mirror; focal; size',
           splitter: 'half-silvered mirror: half reflects, half passes', lens: 'converging lens; focal; size', dlens: 'diverging lens; focal; size',
           block: 'glass block; w, h (cm); material: glass (BK7 crown), flint (SF11), quartz, acrylic, water, diamond; n', prism: 'triangular prism; size; material; n',

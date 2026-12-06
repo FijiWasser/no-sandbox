@@ -64,7 +64,7 @@ NO.i18n.add('sv', {
     'color.blue': 'Blå',
     'color.violet': 'Lila',
     'color.yellow': 'Gul',
-    'color.white': 'Vitt ljus',
+    'color.white': 'Dagsljus',
     'mat.glass': 'Glas',
     'mat.acrylic': 'Plast',
     'mat.water': 'Vatten',
@@ -273,6 +273,9 @@ NO.i18n.add('sv', {
     'prop.speed': 'Fart',
     'mat.quartz': 'Kvartsglas',
     'mat.flint': 'Flintglas',
+    'info.whites': 'Vitt ljus kan se olika ut. Dagsljus innehåller alla färger jämnt. En glödlampa har mer rött och gult. En vit LED är en blå lysdiod med ett gult lager, så den har en topp i blått. Skicka ljuset genom ett prisma och jämför!',
+    'color.led': 'Vit lysdiod (LED)',
+    'color.warm': 'Glödlampa',
     'ai.close': 'Stäng'
   }
 });

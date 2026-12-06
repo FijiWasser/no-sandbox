@@ -64,7 +64,7 @@ NO.i18n.add('pl', {
     'color.blue': 'Niebieski',
     'color.violet': 'Fioletowy',
     'color.yellow': 'Żółty',
-    'color.white': 'Białe światło',
+    'color.white': 'Światło dzienne',
     'mat.glass': 'Szkło',
     'mat.acrylic': 'Plastik',
     'mat.water': 'Woda',
@@ -273,6 +273,9 @@ NO.i18n.add('pl', {
     'prop.speed': 'Prędkość',
     'mat.quartz': 'Szkło kwarcowe',
     'mat.flint': 'Szkło flintowe',
+    'info.whites': 'Białe światło bywa różne. Światło dzienne ma wszystkie kolory po równo. Żarówka ma więcej czerwieni i żółci. Biała dioda LED to niebieska dioda z żółtą warstwą, więc ma szczyt w niebieskim. Przepuść światło przez pryzmat i porównaj!',
+    'color.led': 'Biała dioda LED',
+    'color.warm': 'Żarówka',
     'ai.close': 'Zamknij'
   }
 });

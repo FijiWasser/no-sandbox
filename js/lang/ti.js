@@ -64,7 +64,7 @@ NO.i18n.add('ti', {
     'color.blue': 'ሰማያዊ',
     'color.violet': 'ሊላ',
     'color.yellow': 'ብጫ',
-    'color.white': 'ጻዕዳ ብርሃን',
+    'color.white': 'ብርሃን መዓልቲ',
     'mat.glass': 'ብርጭቆ',
     'mat.acrylic': 'ፕላስቲክ',
     'mat.water': 'ማይ',
@@ -273,6 +273,9 @@ NO.i18n.add('ti', {
     'prop.speed': 'ቅልጣፈ',
     'mat.quartz': 'ኳርትዝ ብርጭቆ',
     'mat.flint': 'ፍሊንት ብርጭቆ',
+    'info.whites': 'ጻዕዳ ብርሃን ክፈላለ ይኽእል። ብርሃን መዓልቲ ኩሎም ሕብርታት ብማዕረ ኣለዎ። ኣምፑል ዝያዳ ቀይሕን ብጫን ኣለዎ። ጻዕዳ LED ሰማያዊ LED ምስ ብጫ ንብርብር እዩ፣ ስለዚ ኣብ ሰማያዊ ጫፍ ኣለዎ። ብርሃን ብፕሪዝም ኣሕልፍ እሞ ኣነጻጽር!',
+    'color.led': 'ጻዕዳ LED',
+    'color.warm': 'ኣምፑል',
     'ai.close': 'ዕጸው'
   }
 });

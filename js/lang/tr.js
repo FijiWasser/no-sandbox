@@ -64,7 +64,7 @@ NO.i18n.add('tr', {
     'color.blue': 'Mavi',
     'color.violet': 'Mor',
     'color.yellow': 'Sarı',
-    'color.white': 'Beyaz ışık',
+    'color.white': 'Gün ışığı',
     'mat.glass': 'Cam',
     'mat.acrylic': 'Plastik',
     'mat.water': 'Su',
@@ -273,6 +273,9 @@ NO.i18n.add('tr', {
     'prop.speed': 'Hız',
     'mat.quartz': 'Kuvars camı',
     'mat.flint': 'Flint camı',
+    'info.whites': 'Beyaz ışık farklı olabilir. Gün ışığında bütün renkler eşittir. Akkor ampulde daha çok kırmızı ve sarı vardır. Beyaz LED, sarı katmanlı mavi bir LED’dir, bu yüzden mavide bir tepesi vardır. Işığı prizmadan geçir ve karşılaştır!',
+    'color.led': 'Beyaz LED',
+    'color.warm': 'Akkor ampul',
     'ai.close': 'Kapat'
   }
 });

@@ -64,7 +64,7 @@ NO.i18n.add('so', {
     'color.blue': 'Buluug',
     'color.violet': 'Guduud',
     'color.yellow': 'Huruud',
-    'color.white': 'Iftiin cad',
+    'color.white': 'Iftiinka maalinta',
     'mat.glass': 'Quraarad',
     'mat.acrylic': 'Balaastig',
     'mat.water': 'Biyo',
@@ -273,6 +273,9 @@ NO.i18n.add('so', {
     'prop.speed': 'Xawaare',
     'mat.quartz': 'Quraarad quartz',
     'mat.flint': 'Quraarad flint',
+    'info.whites': 'Iftiinka cad wuu kala duwanaan karaa. Iftiinka maalintu wuxuu leeyahay dhammaan midabada si siman. Guluubka kulul wuxuu leeyahay casaan iyo huruud badan. LED-ka cad waa LED buluug ah oo leh lakab huruud ah, sidaas darteed wuxuu leeyahay caarad buluug ah. Iftiinka u mari prism oo isbarbardhig!',
+    'color.led': 'LED cad',
+    'color.warm': 'Guluub kulul',
     'ai.close': 'Xir'
   }
 });
