@@ -146,9 +146,9 @@
     const lambda = speed() / S.f;
     const lambdaPx = lambda * pxPerM;
     const showBoth = S.particles && S.graph;
-    const top = 70;
+    const top = 92;
     const tubeTop = top, tubeBot = showBoth ? top + (h - top) * 0.42 : (S.particles ? h - 40 : top);
-    const graphTop = showBoth ? tubeBot + 40 : top + 10;
+    const graphTop = showBoth ? tubeBot + 64 : top + 10;
     const graphBot = h - 36;
 
     // Sample pressure along the tube, then integrate to get particle displacement.
@@ -177,9 +177,14 @@
       };
 
       // tube
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x0 - 8, tubeTop - 10, tubeW + 16, tubeBot - tubeTop + 20, 12);
+      else ctx.rect(x0 - 8, tubeTop - 10, tubeW + 16, tubeBot - tubeTop + 20);
+      ctx.fillStyle = th.dark ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.025)';
+      ctx.fill();
       ctx.strokeStyle = th.grid;
       ctx.lineWidth = 1;
-      ctx.strokeRect(x0 - 6, tubeTop - 8, tubeW + 12, tubeBot - tubeTop + 16);
+      ctx.stroke();
 
       const spacing = 9;
       const cols = Math.floor(tubeW / spacing);
@@ -218,9 +223,9 @@
         ctx.font = '600 12px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = th.ink;
-        ctx.fillText(t('label.compression'), x0 + (iMax / N) * tubeW, tubeTop - 16);
+        ctx.fillText(t('label.compression'), x0 + (iMax / N) * tubeW, tubeBot + 24);
         ctx.globalAlpha = 0.7;
-        ctx.fillText(t('label.rarefaction'), x0 + (iMin / N) * tubeW, tubeTop - 16);
+        ctx.fillText(t('label.rarefaction'), x0 + (iMin / N) * tubeW, tubeBot + 24);
         ctx.globalAlpha = 1;
       }
     }
@@ -228,10 +233,25 @@
     if (S.graph) {
       const gy = (graphTop + graphBot) / 2;
       const amp = (graphBot - graphTop) / 2 - 8;
-      // axis
+      // axis with + / − for high / low air pressure
       ctx.strokeStyle = th.grid;
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(x0, gy); ctx.lineTo(x1, gy); ctx.stroke();
+      ctx.save();
+      ctx.fillStyle = th.ink;
+      ctx.globalAlpha = 0.6;
+      ctx.font = '600 12px system-ui, sans-serif';
+      ctx.textAlign = 'end';
+      ctx.fillText('+', x0 - 12, gy - amp + 4);
+      ctx.fillText('0', x0 - 12, gy + 4);
+      ctx.fillText('−', x0 - 12, gy + amp + 4);
+      ctx.save();
+      ctx.translate(x0 - 34, gy);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.fillText(t('label.pressure'), 0, 0);
+      ctx.restore();
+      ctx.restore();
       // each tone faintly when there are two
       if (S.second) {
         const v = speed(), fv = visF(S.f);
@@ -500,6 +520,8 @@
     if (text != null) e.textContent = text;
     return e;
   }
+  // small grey explanation under a control (visible when Explanations is on)
+  function help(key) { return el('div', 'help', t(key)); }
   function infoBox(key) {
     const b = el('div', 'info-box');
     b.append(el('strong', null, t('info.title')), document.createTextNode(t(key)));
@@ -599,10 +621,10 @@
 
     panel.append(range('prop.frequency', 0, 1000, 1, () => fToS(S.f), v => { S.f = sToF(v); }, () => S.f + ' Hz',
       () => { syncAudio(); renderStats(); }, ['label.lowTone', 'label.highTone']));
-    panel.append(infoBox('info.frequency'));
+    panel.append(help('info.frequency'));
     panel.append(range('prop.amplitude', 0, 1, 0.01, () => S.A, v => { S.A = v; }, () => Math.round(S.A * 100) + ' %',
       syncAudio, ['label.quiet', 'label.loud']));
-    panel.append(infoBox('info.amplitude'));
+    panel.append(help('info.amplitude'));
 
     statsEl = el('div', 'stats');
     panel.append(statsEl);
@@ -614,14 +636,14 @@
       select('prop.waveform', S.wave,
         [['sine', 'wave.sine'], ['square', 'wave.square'], ['sawtooth', 'wave.sawtooth'], ['triangle', 'wave.triangle']],
         v => { S.wave = v; syncAudio(); }),
-      infoBox('info.waveform'),
+      help('info.waveform'),
       select('prop.medium', S.medium,
         [['air', 'medium.air'], ['water', 'medium.water'], ['steel', 'medium.steel']],
         v => { S.medium = v; renderStats(); renderPanel(); }),
-      infoBox('info.medium'),
+      help('info.medium'),
       ...(S.medium === 'air' ? [
         range('prop.temp', -20, 40, 1, () => S.temp, v => { S.temp = v; }, () => S.temp + ' °C', renderStats),
-        infoBox('info.temp')
+        help('info.temp')
       ] : []),
       check('opt.particles', S.particles, v => { S.particles = v || !S.graph; renderPanel(); }),
       check('opt.graph', S.graph, v => { S.graph = v || !S.particles; renderPanel(); }),
@@ -629,7 +651,7 @@
     ];
     if (S.second) {
       more.push(range('prop.frequency2', 0, 1000, 1, () => fToS(S.f2), v => { S.f2 = sToF(v); }, () => S.f2 + ' Hz', syncAudio));
-      more.push(infoBox('info.secondTone'));
+      more.push(help('info.secondTone'));
     }
     const box = moreBox(more);
     if (S.moreOpen) box.open = true;

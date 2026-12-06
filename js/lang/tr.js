@@ -202,6 +202,10 @@ NO.i18n.add('tr', {
     'settings.snapHint': 'Bir şeyi lambaya ya da lazere yakın yavaşça taşıdığında onu hafifçe aynı hizaya getirir. Bırakmak için biraz daha çek.',
     'prop.posX': 'Konum sol–sağ',
     'prop.posY': 'Konum yukarı–aşağı',
+    'topic.light.text': 'Lazerle ışık tut, ışığı aynalardan sektir, merceklerle bük ve prizmayla gökkuşağı yap.',
+    'topic.sound.text': 'Ses varken havanın nasıl hareket ettiğini gör, sesi dinle ve dalgaların sekip buluştuğunu izle.',
+    'opt.weak': 'Zayıf yansımaları göster',
+    'label.pressure': 'Hava basıncı',
     'ai.close': 'Kapat'
   }
 });

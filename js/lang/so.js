@@ -202,6 +202,10 @@ NO.i18n.add('so', {
     'settings.snapHint': 'Si tartiib ah ayuu waxyaabaha ula siman dhigaa laambadda ama laysarka marka aad si gaabis ah ugu dhowayso. Wax yar sii jiid si aad u sii deyso.',
     'prop.posX': 'Meel bidix–midig',
     'prop.posY': 'Meel kor–hoos',
+    'topic.light.text': 'Laysar ku ifi, iftiinka ka boodi muraayadaha, ku leexi lens-ka oo prism ku samee qaanso-roobaad.',
+    'topic.sound.text': 'Arag sida hawadu u dhaqaaqdo marka cod jiro, dhegeyso codka oo daawo mowjadaha oo boodaya oo kulmaya.',
+    'opt.weak': 'Tus iftiin-celin daciif ah',
+    'label.pressure': 'Cadaadiska hawada',
     'ai.close': 'Xir'
   }
 });

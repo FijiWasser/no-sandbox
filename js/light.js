@@ -364,7 +364,7 @@
       return;
     }
     // Weak partial reflection (about 4 % for glass when the light hits straight on).
-    if (r.I * (r.k || 1) * base.R > 0.03) go(refl, r.I * base.R);
+    if (state.showWeak && r.I * (r.k || 1) * base.R > 0.03) go(refl, r.I * base.R);
     record(N, base.d, 'refract', iDeg, deg(Math.acos(base.cost)));
 
     // Each colour has its own refractive index, so white light splits up (dispersion).
@@ -384,7 +384,7 @@
 
   // ---------- state ----------
   const store = NO.app.store;
-  let state = { mode: 'bench', bench: [], free: [], showAngles: true };
+  let state = { mode: 'bench', bench: [], free: [], showAngles: true, showWeak: false };
   let selId = null;
   let lastTrace = null;
 
@@ -698,9 +698,15 @@
         const u = dirOf(o.angle);
         pts = [o.type === 'concave' ? add(V(o.x, o.y), mul(u, o.focal)) : sub(V(o.x, o.y), mul(u, o.focal))];
       }
+      const k = 1 / view.s;
       pts.forEach(p => {
-        ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
-        ctx.fillText('F', p.x, p.y - 10);
+        ctx.strokeStyle = th.accent;
+        ctx.lineWidth = 1.5 * k;
+        ctx.beginPath(); ctx.moveTo(p.x - 5 * k, p.y - 5 * k); ctx.lineTo(p.x + 5 * k, p.y + 5 * k);
+        ctx.moveTo(p.x + 5 * k, p.y - 5 * k); ctx.lineTo(p.x - 5 * k, p.y + 5 * k); ctx.stroke();
+        ctx.font = `700 ${12 * k}px system-ui, sans-serif`;
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('F', p.x, p.y - 8 * k);
       });
     });
     ctx.restore();
@@ -733,11 +739,11 @@
     ctx.globalCompositeOperation = th.dark ? 'lighter' : 'source-over';
     spots.forEach(sp => {
       const c = beamRGB(sp.wl);
-      const g = ctx.createRadialGradient(sp.p.x, sp.p.y, 0, sp.p.x, sp.p.y, 12);
-      g.addColorStop(0, rgba(c, 0.8 * Math.min(1, sp.I + 0.2)));
+      const g = ctx.createRadialGradient(sp.p.x, sp.p.y, 0, sp.p.x, sp.p.y, 7);
+      g.addColorStop(0, rgba(c, 0.7 * Math.min(1, sp.I + 0.15)));
       g.addColorStop(1, rgba(c, 0));
       ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(sp.p.x, sp.p.y, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(sp.p.x, sp.p.y, 7, 0, Math.PI * 2); ctx.fill();
     });
     ctx.restore();
   }
@@ -747,6 +753,25 @@
     : { fill: 'rgba(70,140,230,0.10)', stroke: 'rgba(50,110,200,0.75)' };
   const SILVER = () => (th.dark ? '#d5dde7' : '#6f7a88');
   const BODY = () => (th.dark ? { fill: '#3a4452', stroke: '#5b6778' } : { fill: '#4a5361', stroke: '#2f3640' });
+
+  // Draw in the object's own rotated coordinates: +x points where it faces.
+  function local(o, fn) {
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    ctx.rotate(-rad(o.angle));
+    fn();
+    ctx.restore();
+  }
+  function rrect(x, y, w, h, r) {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+  }
+  function glow(x, y, r, col, a) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
 
   function polyPath(pts) {
     ctx.beginPath();
@@ -761,52 +786,81 @@
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     switch (o.type) {
-      case 'laser': case 'lamp': {
-        const b = BODY();
-        polyPath(g.body);
-        ctx.fillStyle = b.fill; ctx.fill();
-        ctx.strokeStyle = b.stroke; ctx.lineWidth = 1.5; ctx.stroke();
-        const col = rgba(wlRGB(COLORS[o.color]), 1);
-        if (o.type === 'laser') {
-          const tip = add(c, mul(u, 30));
-          ctx.fillStyle = col;
-          ctx.beginPath(); ctx.arc(tip.x, tip.y, 4, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-          ctx.beginPath(); ctx.moveTo(sub(c, mul(u, 28)).x, sub(c, mul(u, 28)).y); ctx.lineTo(add(c, mul(u, 18)).x, add(c, mul(u, 18)).y); ctx.stroke();
-        } else if (o.beam === 'parallel') {
-          const a = add(add(c, mul(u, 14)), mul(v, o.size / 2 - 4)), bb = sub(add(c, mul(u, 14)), mul(v, o.size / 2 - 4));
-          ctx.strokeStyle = col; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(bb.x, bb.y); ctx.stroke();
-        } else {
-          ctx.fillStyle = col;
-          ctx.beginPath(); ctx.arc(c.x, c.y, 7, 0, Math.PI * 2); ctx.fill();
-        }
+      case 'laser': {
+        local(o, () => {
+          const col = wlRGB(COLORS[o.color]);
+          const gr = ctx.createLinearGradient(0, -9, 0, 9);
+          gr.addColorStop(0, '#647084'); gr.addColorStop(0.5, '#3b4452'); gr.addColorStop(1, '#232a33');
+          rrect(-35, -9, 70, 18, 4); ctx.fillStyle = gr; ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#1a1f26'; rrect(26, -7, 9, 14, 2); ctx.fill();          // front cap
+          ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+          [-26, -22, -18].forEach(x => { ctx.beginPath(); ctx.moveTo(x, -5); ctx.lineTo(x, 5); ctx.stroke(); }); // grip
+          glow(35, 0, 9, col, 0.55);
+          ctx.fillStyle = rgba(col, 1); ctx.beginPath(); ctx.arc(34, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+        });
+        break;
+      }
+      case 'lamp': {
+        local(o, () => {
+          const col = COLORS[o.color] == null ? [255, 244, 214] : wlRGB(COLORS[o.color]);
+          if (o.beam === 'parallel') {
+            const h = o.size;
+            const gr = ctx.createLinearGradient(-15, 0, 15, 0);
+            gr.addColorStop(0, '#2a313b'); gr.addColorStop(1, '#4a5463');
+            rrect(-15, -h / 2, 30, h, 6); ctx.fillStyle = gr; ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1; ctx.stroke();
+            const lg = ctx.createLinearGradient(9, 0, 22, 0);
+            lg.addColorStop(0, rgba(col, 0.95)); lg.addColorStop(1, rgba(col, 0));
+            ctx.fillStyle = lg; ctx.fillRect(10, -h / 2 + 5, 12, h - 10);
+            ctx.fillStyle = rgba(col, 1); rrect(9, -h / 2 + 5, 4, h - 10, 2); ctx.fill();
+          } else {
+            ctx.fillStyle = '#3b4452'; rrect(-22, -6, 10, 12, 2); ctx.fill();   // socket
+            glow(0, 0, 28, col, 0.45);
+            const bg = ctx.createRadialGradient(-3, -3, 1, 0, 0, 12);
+            bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, rgba(col, 1));
+            ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+          }
+        });
         break;
       }
       case 'mirror': {
         const [a, b] = g.line;
         drawHatch([a, b], mul(u, -1)); // painted back side
-        ctx.strokeStyle = SILVER(); ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        local(o, () => {
+          const h = o.size;
+          ctx.fillStyle = th.dark ? '#2b323c' : '#59626f'; ctx.fillRect(-4, -h / 2, 4, h);   // backing
+          const sg = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+          sg.addColorStop(0, '#f4f7fb'); sg.addColorStop(0.5, '#b9c3cf'); sg.addColorStop(1, '#eef2f6');
+          ctx.fillStyle = sg; ctx.fillRect(0, -h / 2, 2.5, h);                                // silver face
+        });
         break;
       }
       case 'splitter': {
-        const [a, b] = g.line;
-        ctx.strokeStyle = th.dark ? 'rgba(150,210,255,0.9)' : 'rgba(40,120,200,0.9)';
-        ctx.lineWidth = 3; ctx.setLineDash([8, 5]);
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        local(o, () => {
+          const h = o.size;
+          rrect(-2.5, -h / 2, 5, h, 1.5);
+          ctx.fillStyle = th.dark ? 'rgba(150,210,255,0.22)' : 'rgba(60,130,210,0.18)'; ctx.fill();
+          ctx.strokeStyle = th.dark ? 'rgba(170,220,255,0.85)' : 'rgba(40,110,190,0.85)'; ctx.lineWidth = 1; ctx.stroke();
+        });
         break;
       }
       case 'filter': {
-        const [a, b] = g.line;
-        ctx.strokeStyle = rgba(wlRGB(FILTER_OUT[o.color]), 0.6); ctx.lineWidth = 9; ctx.lineCap = 'butt';
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        local(o, () => {
+          const h = o.size, col = wlRGB(FILTER_OUT[o.color]);
+          rrect(-4, -h / 2, 8, h, 2);
+          ctx.fillStyle = rgba(col, 0.45); ctx.fill();
+          ctx.strokeStyle = rgba(col, 0.95); ctx.lineWidth = 1.2; ctx.stroke();
+        });
         break;
       }
       case 'screen': {
-        const [a, b] = g.line;
-        ctx.strokeStyle = th.dark ? '#e9edf2' : '#8d97a3'; ctx.lineWidth = 8; ctx.lineCap = 'butt';
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        local(o, () => {
+          const h = o.size;
+          rrect(-3, -h / 2, 7, h, 2);
+          ctx.fillStyle = th.dark ? '#e8ecf1' : '#f5f7fa'; ctx.fill();
+          ctx.strokeStyle = th.dark ? '#9aa4b1' : '#8d97a3'; ctx.lineWidth = 1; ctx.stroke();
+        });
         break;
       }
       case 'lens': case 'dlens': {
@@ -1390,13 +1444,16 @@
       const h = document.createElement('h4');
       h.textContent = t(key);
       tb.appendChild(h);
+      const grid = document.createElement('div');
+      grid.className = 'tool-grid';
+      tb.appendChild(grid);
       types.forEach(type => {
         const b = document.createElement('button');
         b.className = 'tool';
         b.innerHTML = `<span class="ico">${icon(type)}</span><span></span>`;
         b.lastChild.textContent = t('obj.' + type);
         bindToolDrag(b, type);
-        tb.appendChild(b);
+        grid.appendChild(b);
       });
     });
   }
@@ -1510,6 +1567,11 @@
       cb.addEventListener('change', () => { state.showAngles = cb.checked; save(); requestDraw(); });
       chk.append(cb, el('span', null, t('opt.angles')));
       panel.append(chk);
+      const chk2 = el('label', 'check');
+      const cb2 = el('input'); cb2.type = 'checkbox'; cb2.checked = !!state.showWeak;
+      cb2.addEventListener('change', () => { state.showWeak = cb2.checked; save(); requestDraw(); });
+      chk2.append(cb2, el('span', null, t('opt.weak')));
+      panel.append(chk2);
       const row = el('div', 'row');
       const clear = el('button', 'btn small danger', t('act.deleteAll'));
       clear.addEventListener('click', () => clearAll(true));
