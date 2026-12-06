@@ -11,6 +11,7 @@ Ett virtuellt NO-labb för elever. Här kan man testa saker med ljus och ljud di
 - **Fritt bord**: ljuset kan gå åt alla håll.
 - Laser, lampa, plan spegel, inåt- och utåtbuktad spegel, halvspegel, linser, glasbit, prisma (vitt ljus delas upp i regnbågens färger), halvrund glasbit (totalreflektion), färgfilter och skärm.
 - Visar in- och utvinklar mot normalen när man klickar på en sak.
+- Bordet är oändligt: dra in saker från listan, flytta runt bordet och zooma med scrollhjulet eller två fingrar. Har man klickat på en sak ändrar scrollen sakens storlek. Det finns en verktygsrad vid saken (vrid, större/mindre, kopiera, ta bort), papperskorg, "Ta bort allt" och Ångra (Ctrl+Z).
 
 ### Ljud (`ljud.html`)
 - **Se ljudet**: luftpartiklar och en våg som går framåt. Man kan ändra tonhöjd och ljudstyrka, höra tonen, byta medium (luft, vatten, stål) och spela två toner för att höra svävning.
@@ -21,6 +22,18 @@ Ett virtuellt NO-labb för elever. Här kan man testa saker med ljus och ljud di
 - Tre teman: *Labbljus* (ljusa menyer, mörkt labbord), *Ljust* och *Mörkt*.
 - Knappen **Förklaringar** visar eller döljer enkla förklaringar.
 - **Fråga AI**: en chatt som kan förklara vad som händer och, om man tillåter det, ändra i labbet. Den är avstängd tills den kopplas in (se nedan).
+
+## Fysiken
+
+Labben ska vara så nära verkligheten som möjligt:
+
+- **Brytning** följer Snells lag. Hur mycket ljus som reflekteras i en glasyta räknas med Fresnels ekvationer (ca 4 % när ljuset träffar rakt på). Totalreflektion sker vid den riktiga gränsvinkeln (41,2° för glas).
+- **Färgspridning (dispersion)** använder riktiga värden för varje material (brytningsindex vid 589 nm och Abbe-tal) för kronglas BK7, plexiglas, vatten och diamant.
+- **Linser** är riktiga glaslinser med sfäriska ytor. Krökningen räknas fram med linsmakarformeln för tjocka linser, så brännvidden stämmer. Därför syns sfärisk aberration (kantstrålar möts närmare linsen) och kromatisk aberration (rött och blått möts på olika avstånd), precis som i verkligheten. F-markeringarna sitter vid linsens riktiga brännpunkter.
+- **Speglar** reflekterar bara på framsidan. Buktiga speglar är sfäriska.
+- **Ljudets fart** i luft beror på temperaturen (331 m/s vid 0 °C, 343 m/s vid 20 °C). Vatten 1482 m/s, stål 5960 m/s.
+- **Animeringen** är 700 gånger långsammare än verkligheten för alla toner, så alla ljud rör sig lika fort på skärmen som i riktig luft. Luftpartiklarnas rörelse är förstorad så att man ser den.
+- **Vågorna i 2D** räknas med vågekvationen, med väggar som reflekterar och kanter som dämpar.
 
 ## Köra lokalt
 

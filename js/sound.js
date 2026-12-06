@@ -6,12 +6,14 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const TAU = Math.PI * 2;
 
-  const SPEEDS = { air: 343, water: 1480, steel: 5960 };
+  // Speed of sound: air depends on temperature, water at 20 °C, steel = longitudinal waves.
+  const SPEEDS = { air: 343, water: 1482, steel: 5960 };
+  const speed = () => (S.medium === 'air' ? 331.3 * Math.sqrt(1 + S.temp / 273.15) : SPEEDS[S.medium]);
   const VIEW_M = 3; // metres shown across the tube
 
   const S = {
     tab: 'line',
-    f: 440, A: 0.6, wave: 'sine', medium: 'air',
+    f: 440, A: 0.6, wave: 'sine', medium: 'air', temp: 20,
     second: false, f2: 446,
     particles: true, graph: true,
     paused: false,
@@ -24,8 +26,8 @@
     try { Object.assign(S, JSON.parse(store.get('no.sound.v1')) || {}); } catch (e) { /* ignore */ }
   }
   function save() {
-    const { tab, f, A, wave, medium, second, f2, particles, graph, rFreq, rAmp, tool } = S;
-    store.set('no.sound.v1', JSON.stringify({ tab, f, A, wave, medium, second, f2, particles, graph, rFreq, rAmp, tool }));
+    const { tab, f, A, wave, medium, temp, second, f2, particles, graph, rFreq, rAmp, tool } = S;
+    store.set('no.sound.v1', JSON.stringify({ tab, f, A, wave, medium, temp, second, f2, particles, graph, rFreq, rAmp, tool }));
   }
 
   // ---------- waveforms ----------
@@ -37,7 +39,10 @@
   };
 
   // The animation is in slow motion; higher pitch still moves visibly faster.
-  const visF = f => 0.35 + 1.4 * clamp(Math.log(f / 20) / Math.log(100), 0, 1);
+  // Everything is shown SLOW times slower than reality. The same factor is used for
+  // every pitch, so all sounds move at the same speed on screen, as they do in real air.
+  const SLOW = 700;
+  const visF = f => f / SLOW;
 
   // ---------- audio ----------
   let ac = null, gain = null, osc1 = null, osc2 = null;
@@ -119,7 +124,7 @@
   let simTime = 0;
 
   function pressure(xm, time) {
-    const v = SPEEDS[S.medium];
+    const v = speed();
     const fv = visF(S.f);
     let p = WAVES[S.wave](TAU * (xm / (v / S.f) - fv * time));
     if (S.second) {
@@ -138,7 +143,7 @@
     const x0 = 120, x1 = w - 30;
     const tubeW = x1 - x0;
     const pxPerM = tubeW / VIEW_M;
-    const lambda = SPEEDS[S.medium] / S.f;
+    const lambda = speed() / S.f;
     const lambdaPx = lambda * pxPerM;
     const showBoth = S.particles && S.graph;
     const top = 70;
@@ -229,7 +234,7 @@
       ctx.beginPath(); ctx.moveTo(x0, gy); ctx.lineTo(x1, gy); ctx.stroke();
       // each tone faintly when there are two
       if (S.second) {
-        const v = SPEEDS[S.medium], fv = visF(S.f);
+        const v = speed(), fv = visF(S.f);
         [[S.f, 1], [S.f2, S.f2 / S.f]].forEach(([f, k], idx) => {
           ctx.strokeStyle = idx ? 'rgba(255,170,60,0.55)' : 'rgba(120,180,255,0.55)';
           ctx.lineWidth = 1.2;
@@ -253,7 +258,7 @@
 
       // wavelength bracket between two neighbouring crests
       if (!S.second && lambdaPx < tubeW * 0.95 && lambdaPx > 30) {
-        const v = SPEEDS[S.medium];
+        const v = speed();
         const phase0 = (-visF(S.f) * simTime) % 1;
         // crest of sin where x/λ - fv t = 1/4 + k
         let xc = ((0.25 - phase0) % 1 + 1) % 1 * lambda;
@@ -287,7 +292,7 @@
     ctx.textAlign = 'end';
     ctx.fillText(`${VIEW_M} m`, x1, h - 12);
     ctx.textAlign = 'start';
-    ctx.fillText(t('label.slowmo', { n: Math.round(S.f / visF(S.f)) }), x0, h - 12);
+    ctx.fillText(t('label.slowmo', { n: SLOW }) + ' · ' + t('label.enlarged'), x0, h - 12);
     ctx.globalAlpha = 1;
   }
 
@@ -565,11 +570,11 @@
   let statsEl = null;
   function renderStats() {
     if (!statsEl) return;
-    const v = SPEEDS[S.medium];
+    const v = speed();
     statsEl.innerHTML = '';
     statsEl.append(
       stat(t('label.wavelength'), fmtLen(v / S.f)),
-      stat(t('label.speed'), v + ' m/s')
+      stat(t('label.speed'), Math.round(v) + ' m/s')
     );
   }
 
@@ -612,8 +617,12 @@
       infoBox('info.waveform'),
       select('prop.medium', S.medium,
         [['air', 'medium.air'], ['water', 'medium.water'], ['steel', 'medium.steel']],
-        v => { S.medium = v; renderStats(); }),
+        v => { S.medium = v; renderStats(); renderPanel(); }),
       infoBox('info.medium'),
+      ...(S.medium === 'air' ? [
+        range('prop.temp', -20, 40, 1, () => S.temp, v => { S.temp = v; }, () => S.temp + ' °C', renderStats),
+        infoBox('info.temp')
+      ] : []),
       check('opt.particles', S.particles, v => { S.particles = v || !S.graph; renderPanel(); }),
       check('opt.graph', S.graph, v => { S.graph = v || !S.particles; renderPanel(); }),
       check('opt.secondTone', S.second, v => { S.second = v; syncAudio(); renderPanel(); })
@@ -687,12 +696,13 @@
   NO.lab = {
     id: 'sound',
     describe() {
-      const v = SPEEDS[S.medium];
+      const v = speed();
       return {
         lab: 'Sound lab (Ljudlabbet)',
         current_tab: S.tab === 'line' ? 'line: a sound wave travelling along a tube, with real audio' : 'ripple: 2D waves spreading from sources, with walls',
         line: {
-          frequency_hz: S.f, amplitude_0_to_1: S.A, waveform: S.wave, medium: S.medium, speed_m_per_s: v,
+          frequency_hz: S.f, amplitude_0_to_1: S.A, waveform: S.wave, medium: S.medium, air_temperature_c: S.temp, speed_m_per_s: +v.toFixed(1),
+          note: `animation is ${SLOW} times slower than reality and particle motion is enlarged so it can be seen`,
           wavelength_m: +(v / S.f).toFixed(3), period_ms: +(1000 / S.f).toFixed(3),
           second_tone: S.second ? { frequency_hz: S.f2, beat_frequency_hz: Math.abs(S.f2 - S.f) } : null,
           sound_playing: playing, animation_paused: S.paused
@@ -722,6 +732,7 @@
             amplitude: { type: 'number', description: '0-1' },
             waveform: { type: 'string', enum: ['sine', 'square', 'sawtooth', 'triangle'] },
             medium: { type: 'string', enum: ['air', 'water', 'steel'] },
+            air_temperature: { type: 'number', description: '°C, -20 to 40' },
             second_tone: { type: 'boolean' },
             frequency2: { type: 'number', description: 'Hz, 20-2000' }
           }
@@ -755,6 +766,7 @@
           if (a.amplitude != null) S.A = clamp(Number(a.amplitude), 0, 1);
           if (WAVES[a.waveform]) S.wave = a.waveform;
           if (SPEEDS[a.medium]) S.medium = a.medium;
+          if (a.air_temperature != null) S.temp = clamp(Math.round(a.air_temperature), -20, 40);
           if (a.second_tone != null) S.second = Boolean(a.second_tone);
           if (a.frequency2 != null) S.f2 = clamp(Math.round(a.frequency2), 20, 2000);
           syncAudio(); save(); renderPanel();

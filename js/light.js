@@ -29,11 +29,15 @@
   const reflect = (d, n) => sub(d, mul(n, 2 * dot(d, n)));
 
   // ---------- light & materials ----------
-  const COLORS = { red: 650, green: 532, blue: 450, violet: 405, yellow: 580, white: null };
+  // Common real laser wavelengths in nm (yellow = sodium line).
+  const COLORS = { red: 650, green: 532, blue: 450, violet: 405, yellow: 589, white: null };
   const FILTER_BAND = { red: [590, 760], green: [490, 575], blue: [400, 495], yellow: [500, 760] };
   const FILTER_OUT = { red: 640, green: 532, blue: 455, yellow: 580 };
   const SPECTRUM = [410, 440, 470, 500, 530, 560, 590, 620, 650, 690];
-  const MATERIALS = { glass: 1.5, acrylic: 1.49, water: 1.33, diamond: 2.42 };
+  // Refractive index at 589 nm and Abbe number (how strongly colours separate).
+  // glass = BK7 crown glass, acrylic = PMMA plastic, water at 20 °C, diamond.
+  const MATERIALS = { glass: 1.5168, acrylic: 1.4905, water: 1.333, diamond: 2.417 };
+  const ABBE = { glass: 64.2, acrylic: 57.4, water: 55.8, diamond: 55.3, custom: 60 };
 
   function wlRGB(l) {
     if (l == null) return [255, 255, 255];
@@ -48,26 +52,31 @@
     return [r, g, b].map(c => Math.round(255 * Math.pow(c * f, 0.8)));
   }
 
-  // Refractive index with (slightly exaggerated) dispersion, Cauchy style.
+  // Refractive index for a wavelength, from a Cauchy fit n = A + B/λ² that matches
+  // the material's real index at 589 nm and its real Abbe number.
+  const nBase = o => (o.n != null ? o.n : MATERIALS.glass);
   function nAt(o, wl) {
-    if (wl == null) return o.n;
+    const n = nBase(o);
+    if (wl == null) return n;
+    const V = ABBE[o.material] || ABBE.glass;
+    const B = (n - 1) / V / (1 / (0.48613 ** 2) - 1 / (0.65627 ** 2)); // from n_F - n_C = (n_D - 1) / V
     const um = wl / 1000;
-    return o.n + 0.012 * (1 / (um * um) - 1 / (0.589 * 0.589));
+    return n + B * (1 / (um * um) - 1 / (0.5893 ** 2));
   }
 
   // ---------- objects ----------
   const DEFAULTS = {
     laser: { color: 'red' },
-    lamp: { color: 'white', beam: 'parallel', rays: 7, spread: 40, size: 120 },
+    lamp: { color: 'white', beam: 'parallel', rays: 7, spread: 40, size: 90 },
     mirror: { size: 160 },
     concave: { size: 180, focal: 150 },
     convex: { size: 180, focal: 150 },
     splitter: { size: 140 },
-    block: { w: 180, h: 110, material: 'glass', n: 1.5 },
-    prism: { size: 150, material: 'glass', n: 1.5 },
-    semicircle: { size: 110, material: 'glass', n: 1.5 },
-    lens: { size: 180, focal: 150 },
-    dlens: { size: 180, focal: 150 },
+    block: { w: 180, h: 110, material: 'glass', n: 1.5168 },
+    prism: { size: 150, material: 'glass', n: 1.5168 },
+    semicircle: { size: 110, material: 'glass', n: 1.5168 },
+    lens: { size: 100, focal: 150 },
+    dlens: { size: 100, focal: 150 },
     filter: { size: 130, color: 'red' },
     screen: { size: 240 }
   };
@@ -109,7 +118,29 @@
     });
   }
 
-  const SEG_ROLE = { mirror: 'mirror', splitter: 'splitter', filter: 'filter', screen: 'absorb', lens: 'lens', dlens: 'lens' };
+  const SEG_ROLE = { mirror: 'mirror', splitter: 'splitter', filter: 'filter', screen: 'absorb' };
+
+  // Real lenses: two spherical glass surfaces (BK7). The radius is chosen with the
+  // thick-lens maker's equation so the lens really has the focal length you pick.
+  const LENS_N = MATERIALS.glass, LENS_EDGE = 3, LENS_CENTER = 4;
+  function lensShape(o) {
+    const n = LENS_N, f = o.focal, conv = o.type === 'lens', k = (n - 1) * (n - 1) / n;
+    let R = 2 * f * (n - 1), h = 0, t = 0, sag = 0;
+    for (let i = 0; i < 6; i++) {
+      h = Math.min(o.size / 2, 0.9 * R);
+      sag = R - Math.sqrt(R * R - h * h);
+      t = conv ? 2 * sag + LENS_EDGE : LENS_CENTER;
+      // 1/f = (n-1)(2/R) -/+ (n-1)^2 t / (n R^2); solve for x = 1/R
+      const a = k * t, b = 2 * (n - 1);
+      const x = conv ? (b - Math.sqrt(b * b - 4 * a / f)) / (2 * a) : (-b + Math.sqrt(b * b + 4 * a / f)) / (2 * a);
+      R = 1 / x;
+    }
+    h = Math.min(o.size / 2, 0.9 * R);
+    sag = R - Math.sqrt(R * R - h * h);
+    t = conv ? 2 * sag + LENS_EDGE : LENS_CENTER;
+    return { R, h, t, sag, alpha: deg(Math.asin(h / R)) };
+  }
+  const arcPts = (c, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => add(c, mul(dirOf(a0 + (a1 - a0) * i / n), r)));
 
   // Geometry of an object: optical surfaces plus shapes for drawing / picking.
   function geom(o) {
@@ -125,7 +156,26 @@
         else body = Array.from({ length: 8 }, (_, i) => add(c, mul(dirOf(o.angle + 22.5 + i * 45), 16)));
         return { surfs: polySurfs(body, 'absorb', o), body };
       }
-      case 'mirror': case 'splitter': case 'filter': case 'screen': case 'lens': case 'dlens': {
+      case 'lens': case 'dlens': {
+        const L = lensShape(o), A = o.angle, al = L.alpha;
+        let fc, bc, front, back, body, fa, ba;
+        if (o.type === 'lens') {
+          fc = add(c, mul(u, L.t / 2 - L.R)); bc = sub(c, mul(u, L.t / 2 - L.R));
+          front = { k: 'a', c: fc, r: L.R, a0: wrap(A - al), span: 2 * al, role: 'glass', o };
+          back = { k: 'a', c: bc, r: L.R, a0: wrap(A + 180 - al), span: 2 * al, role: 'glass', o };
+          fa = arcPts(fc, L.R, A - al, A + al, 24); ba = arcPts(bc, L.R, A + 180 - al, A + 180 + al, 24);
+        } else {
+          fc = add(c, mul(u, L.t / 2 + L.R)); bc = sub(c, mul(u, L.t / 2 + L.R));
+          front = { k: 'a', c: fc, r: L.R, a0: wrap(A + 180 - al), span: 2 * al, role: 'glass', o, flip: true };
+          back = { k: 'a', c: bc, r: L.R, a0: wrap(A - al), span: 2 * al, role: 'glass', o, flip: true };
+          fa = arcPts(fc, L.R, A + 180 + al, A + 180 - al, 24); ba = arcPts(bc, L.R, A + al, A - al, 24);
+        }
+        body = fa.concat(ba); // front goes -v → +v, back goes +v → -v
+        const top = segSurf(fa[fa.length - 1], ba[0], 'glass', o); top.n = v;
+        const bot = segSurf(ba[ba.length - 1], fa[0], 'glass', o); bot.n = mul(v, -1);
+        return { surfs: [front, back, top, bot], body };
+      }
+      case 'mirror': case 'splitter': case 'filter': case 'screen': {
         const a = add(c, mul(v, o.size / 2)), b = sub(c, mul(v, o.size / 2));
         return { surfs: [segSurf(a, b, SEG_ROLE[o.type], o)], line: [a, b] };
       }
@@ -171,9 +221,11 @@
   }
 
   // ---------- ray tracing ----------
+  // The table has no edges any more: rays stop far outside anything you can see.
+  const BIG = 100000;
   const BOUNDS = [
-    [V(-5, -5), V(W + 5, -5)], [V(W + 5, -5), V(W + 5, H + 5)],
-    [V(W + 5, H + 5), V(-5, H + 5)], [V(-5, H + 5), V(-5, -5)]
+    [V(-BIG, -BIG), V(BIG, -BIG)], [V(BIG, -BIG), V(BIG, BIG)],
+    [V(BIG, BIG), V(-BIG, BIG)], [V(-BIG, BIG), V(-BIG, -BIG)]
   ].map(([a, b]) => segSurf(a, b, 'bound', null));
 
   function hitSeg(o, d, s) {
@@ -234,22 +286,30 @@
       }
       if (!best) continue;
       const p = add(r.o, mul(r.d, bt));
-      segs.push({ a: r.o, b: p, wl: r.wl, I: r.I });
+      // r.k: a white ray split into N colours keeps k = N so the drawn brightness adds back up to white
+      const vis = r.I * (r.k || 1);
+      segs.push({ a: r.o, b: p, wl: r.wl, I: vis });
       if (best.role === 'bound' || r.depth >= MAX_DEPTH) continue;
       if (best.o) hitCount[best.o.id] = (hitCount[best.o.id] || 0) + 1;
 
-      const go = (d, I, wl = r.wl) => {
-        if (I >= MIN_I) queue.push({ o: add(p, mul(norm(d), 0.02)), d: norm(d), wl, I, depth: r.depth + 1 });
+      const go = (d, I, wl = r.wl, k = r.k || 1) => {
+        if (I * k >= MIN_I) queue.push({ o: add(p, mul(norm(d), 0.02)), d: norm(d), wl, I, k, depth: r.depth + 1 });
       };
       const record = (N, dout, type, i, rr) => {
-        if (hits.length < 400) hits.push({ o: best.o, p, N, din: r.d, dout: norm(dout), type, i, r: rr, I: r.I });
+        if (hits.length < 400) hits.push({ o: best.o, p, N, din: r.d, dout: norm(dout), type, i, r: rr, I: vis });
       };
-      const N0 = best.k === 's' ? best.n : norm(sub(p, best.c));
+      const N0 = best.k === 's' ? best.n : best.flip ? norm(sub(best.c, p)) : norm(sub(p, best.c));
       const face = dot(r.d, N0) < 0 ? N0 : mul(N0, -1);
       const inc = deg(Math.acos(clamp(Math.abs(dot(r.d, N0)), 0, 1)));
 
       switch (best.role) {
         case 'mirror': {
+          // Real mirrors only reflect on the front; the painted back absorbs.
+          const mo = best.o;
+          const front = mo.type === 'mirror' ? dot(r.d, best.n) < 0
+            : mo.type === 'concave' ? dot(r.d, sub(p, best.c)) > 0
+            : dot(r.d, sub(p, best.c)) < 0;
+          if (!front) break;
           const d2 = reflect(r.d, N0);
           go(d2, r.I * 0.95);
           record(face, d2, 'reflect', inc, inc);
@@ -263,24 +323,12 @@
           break;
         }
         case 'absorb':
-          if (best.o.type === 'screen') spots.push({ p, wl: r.wl, I: r.I });
+          if (best.o.type === 'screen') spots.push({ p, wl: r.wl, I: vis });
           break;
         case 'filter': {
           const col = best.o.color;
           if (r.wl == null) go(r.d, r.I * 0.8, FILTER_OUT[col]);
           else if (r.wl >= FILTER_BAND[col][0] && r.wl <= FILTER_BAND[col][1]) go(r.d, r.I * 0.85);
-          break;
-        }
-        case 'lens': {
-          // Ideal thin lens: rays parallel to each other meet in the focal plane.
-          const o = best.o;
-          const f = o.type === 'lens' ? o.focal : -o.focal;
-          let ax = N0;
-          if (dot(ax, r.d) < 0) ax = mul(ax, -1);
-          const P = add(V(o.x, o.y), mul(r.d, f / dot(r.d, ax)));
-          let d2 = f > 0 ? sub(P, p) : sub(p, P);
-          if (len(d2) < 1e-6) d2 = r.d;
-          go(d2, r.I * 0.97);
           break;
         }
         case 'glass':
@@ -302,28 +350,35 @@
       const k = 1 - eta * eta * (1 - cosi * cosi);
       if (k < 0) return null;
       const cost = Math.sqrt(k);
-      const r0 = ((n1 - n2) / (n1 + n2)) ** 2;
-      const c = n1 <= n2 ? cosi : cost;
-      return { d: add(mul(r.d, eta), mul(N, eta * cosi - cost)), cost, R: r0 + (1 - r0) * Math.pow(1 - c, 5) };
+      // Fresnel equations for unpolarised light (average of s and p polarisation).
+      const rs = ((n1 * cosi - n2 * cost) / (n1 * cosi + n2 * cost)) ** 2;
+      const rp = ((n1 * cost - n2 * cosi) / (n1 * cost + n2 * cosi)) ** 2;
+      return { d: add(mul(r.d, eta), mul(N, eta * cosi - cost)), cost, R: (rs + rp) / 2 };
     };
 
-    const base = snell(o.n);
-    if (!base) { // total internal reflection
-      go(refl, r.I * 0.98);
+    const base = snell(nBase(o));
+    if (!base) { // total internal reflection: all of the light is reflected
+      go(refl, r.I);
       record(N, refl, 'tir', iDeg, iDeg);
       return;
     }
-    if (r.I * base.R > 0.03) go(refl, r.I * base.R);
+    // Weak partial reflection (about 4 % for glass when the light hits straight on).
+    if (r.I * (r.k || 1) * base.R > 0.03) go(refl, r.I * base.R);
+    record(N, base.d, 'refract', iDeg, deg(Math.acos(base.cost)));
 
-    // White light splits into its colours (dispersion).
-    const wls = r.wl == null ? SPECTRUM : [r.wl];
-    const each = r.wl == null ? r.I * 0.28 : r.I;
-    wls.forEach((wl, idx) => {
-      const s = wl == null ? base : snell(nAt(o, wl));
-      if (!s) { go(refl, each * (1 - base.R), wl); return; }
-      go(s.d, each * (1 - base.R), wl);
-      if (idx === 0) record(N, s.d, 'refract', iDeg, deg(Math.acos(s.cost)));
-    });
+    // Each colour has its own refractive index, so white light splits up (dispersion).
+    if (r.wl == null) {
+      const each = r.I / SPECTRUM.length, k = (r.k || 1) * SPECTRUM.length;
+      SPECTRUM.forEach(wl => {
+        const sw = snell(nAt(o, wl));
+        if (!sw) go(refl, each * (1 - base.R), wl, k);
+        else go(sw.d, each * (1 - sw.R), wl, k);
+      });
+    } else {
+      const sw = snell(nAt(o, r.wl));
+      if (!sw) go(refl, r.I);
+      else go(sw.d, r.I * (1 - sw.R));
+    }
   }
 
   // ---------- state ----------
@@ -335,7 +390,7 @@
   function defaultScene(mode) {
     if (mode === 'bench') {
       return [
-        make('lamp', 90, AXIS, 0, { beam: 'parallel', rays: 7, size: 120 }),
+        make('lamp', 90, AXIS, 0, { beam: 'parallel', rays: 7, size: 90 }),
         make('lens', 450, AXIS, 0, { focal: 150 }),
         make('screen', 780, AXIS, 0)
       ];
@@ -365,7 +420,13 @@
     state.bench = defaultScene('bench');
     state.free = defaultScene('free');
   }
-  function save() { store.set('no.light.v1', JSON.stringify(state)); }
+  function save() {
+    const json = JSON.stringify(state);
+    if (json === lastSaved) return;
+    if (lastSaved) { history.push(lastSaved); if (history.length > 60) history.shift(); }
+    lastSaved = json;
+    store.set('no.light.v1', json);
+  }
 
   const objs = () => state[state.mode];
   const bench = () => state.mode === 'bench';
@@ -388,21 +449,92 @@
   function resize() {
     const r = stage.getBoundingClientRect();
     view.dpr = window.devicePixelRatio || 1;
+    const first = !view.cw;
+    // keep the same point in the middle when the window changes size
+    if (!first) { view.ox += (r.width - view.cw) / 2; view.oy += (r.height - view.ch) / 2; }
     view.cw = r.width; view.ch = r.height;
     canvas.width = Math.round(r.width * view.dpr);
     canvas.height = Math.round(r.height * view.dpr);
-    const pad = 16, top = 56;
-    view.s = Math.min((r.width - 2 * pad) / W, (r.height - top - pad) / H);
-    view.ox = (r.width - W * view.s) / 2;
-    view.oy = top + (r.height - top - pad - H * view.s) / 2;
-    draw();
+    if (first) fitView();
+    else draw();
   }
+
+  // ---------- zoom & pan ----------
+  const MIN_S = 0.05, MAX_S = 4;
+  // "100 %" means the classic 120 x 70 cm table fits the screen.
+  const tableScale = () => Math.max(0.05, Math.min((view.cw - 80) / W, (view.ch - 120) / H));
+
+  function fitView() {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    objs().forEach(o => {
+      const e = extent(o) + 40;
+      x0 = Math.min(x0, o.x - e); x1 = Math.max(x1, o.x + e);
+      y0 = Math.min(y0, o.y - e); y1 = Math.max(y1, o.y + e);
+    });
+    if (!isFinite(x0)) { x0 = 0; y0 = 0; x1 = W; y1 = H; }
+    if (bench()) { y0 = Math.min(y0, AXIS - 200); y1 = Math.max(y1, AXIS + 200); }
+    const top = 64, bottom = bench() ? 56 : 24, pad = 32;
+    view.s = clamp(Math.min((view.cw - 2 * pad) / (x1 - x0), (view.ch - top - bottom) / (y1 - y0)), MIN_S, 2);
+    view.ox = view.cw / 2 - (x0 + x1) / 2 * view.s;
+    view.oy = top + (view.ch - top - bottom) / 2 - (y0 + y1) / 2 * view.s;
+    requestDraw();
+  }
+
+  function zoomAt(f, sx, sy) {
+    const s2 = clamp(view.s * f, MIN_S, MAX_S);
+    const wx = (sx - view.ox) / view.s, wy = (sy - view.oy) / view.s;
+    view.s = s2;
+    view.ox = sx - wx * s2;
+    view.oy = sy - wy * s2;
+    showZoomSlider();
+    requestDraw();
+  }
+
+  // Zoom slider: appears while zooming and fades out ~1.5 s after the last zoom.
+  let zoomSlider, zoomInput, zoomSliderText, zoomHideTimer = 0;
+  const sToSlider = sc => Math.round(1000 * Math.log(sc / MIN_S) / Math.log(MAX_S / MIN_S));
+  const sliderToS = v => MIN_S * Math.pow(MAX_S / MIN_S, v / 1000);
+  function showZoomSlider() {
+    if (!zoomSlider) return;
+    zoomInput.value = sToSlider(view.s);
+    zoomSliderText.textContent = Math.round(view.s / tableScale() * 100) + ' %';
+    zoomSlider.classList.add('show');
+    clearTimeout(zoomHideTimer);
+    zoomHideTimer = setTimeout(() => {
+      if (!zoomSlider.matches(':hover') && document.activeElement !== zoomInput) zoomSlider.classList.remove('show');
+      else showZoomSlider();
+    }, 1500);
+  }
+  function buildZoomSlider() {
+    zoomSlider = document.createElement('div');
+    zoomSlider.className = 'zoom-slider';
+    zoomSlider.innerHTML = '<span class="zs-end">+</span><input type="range" min="0" max="1000" step="1"><span class="zs-end">−</span><span class="zs-text"></span>';
+    zoomInput = zoomSlider.querySelector('input');
+    zoomSliderText = zoomSlider.querySelector('.zs-text');
+    zoomInput.dataset.i18nTitle = 'act.zoom';
+    zoomInput.addEventListener('input', () => {
+      const f = sliderToS(+zoomInput.value) / view.s;
+      zoomAt(f, view.cw / 2, view.ch / 2);
+    });
+    zoomInput.addEventListener('change', () => zoomInput.blur());
+    zoomSlider.addEventListener('pointerenter', showZoomSlider);
+    stage.appendChild(zoomSlider);
+  }
+
+  const visRect = () => ({
+    x0: -view.ox / view.s, y0: -view.oy / view.s,
+    x1: (view.cw - view.ox) / view.s, y1: (view.ch - view.oy) / view.s
+  });
 
   const requestDraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
 
-  function toWorld(e) {
+  function screenPos(e) {
     const r = canvas.getBoundingClientRect();
-    return V((e.clientX - r.left - view.ox) / view.s, (e.clientY - r.top - view.oy) / view.s);
+    return V(e.clientX - r.left, e.clientY - r.top);
+  }
+  function toWorld(e) {
+    const p = screenPos(e);
+    return V((p.x - view.ox) / view.s, (p.y - view.oy) / view.s);
   }
 
   function rgba(rgb, a) { return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`; }
@@ -418,18 +550,12 @@
     if (!ctx) return;
     const { dpr, s, ox, oy } = view;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = th.outside;
+    ctx.fillStyle = th.table;
     ctx.fillRect(0, 0, view.cw, view.ch);
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
 
-    // table
-    ctx.save();
-    roundRect(0, 0, W, H, 14);
-    ctx.fillStyle = th.table;
-    ctx.fill();
-    ctx.clip();
     drawGrid();
-    if (bench()) drawBench();
+    if (bench()) drawAxis();
 
     lastTrace = trace(objs());
     drawBeams(lastTrace.segs);
@@ -439,7 +565,8 @@
     const sel = selected();
     if (sel && state.showAngles) drawAngles(lastTrace.hits.filter(h => h.o === sel && h.I > 0.2).slice(0, 6));
     if (sel) drawSelection(sel);
-    ctx.restore();
+    if (bench()) drawRuler();
+    updateOverlay();
   }
 
   function roundRect(x, y, w, h, r) {
@@ -453,45 +580,62 @@
   }
 
   function drawGrid() {
+    const r = visRect();
+    let step = 50;
+    while (step * view.s < 16) step *= 2;
     ctx.lineWidth = 1 / view.s;
-    for (let x = 0; x <= W; x += 50) {
-      ctx.strokeStyle = x % 100 === 0 ? th.gridMajor : th.grid;
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    for (let i = Math.floor(r.x0 / step); i * step <= r.x1; i++) {
+      ctx.strokeStyle = i % 2 === 0 ? th.gridMajor : th.grid;
+      ctx.beginPath(); ctx.moveTo(i * step, r.y0); ctx.lineTo(i * step, r.y1); ctx.stroke();
     }
-    for (let y = 0; y <= H; y += 50) {
-      ctx.strokeStyle = y % 100 === 0 ? th.gridMajor : th.grid;
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    for (let i = Math.floor(r.y0 / step); i * step <= r.y1; i++) {
+      ctx.strokeStyle = i % 2 === 0 ? th.gridMajor : th.grid;
+      ctx.beginPath(); ctx.moveTo(r.x0, i * step); ctx.lineTo(r.x1, i * step); ctx.stroke();
     }
   }
 
-  function drawBench() {
-    // optical axis
+  function drawAxis() {
+    const r = visRect();
     ctx.save();
     ctx.strokeStyle = th.ink;
     ctx.globalAlpha = 0.35;
-    ctx.setLineDash([10, 8]);
-    ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(0, AXIS); ctx.lineTo(W, AXIS); ctx.stroke();
+    ctx.setLineDash([10 / view.s, 8 / view.s]);
+    ctx.lineWidth = 1.2 / view.s;
+    ctx.beginPath(); ctx.moveTo(r.x0, AXIS); ctx.lineTo(r.x1, AXIS); ctx.stroke();
     ctx.restore();
-    // ruler
-    const y0 = H - 46;
+  }
+
+  // The ruler is drawn in screen space so it always sits at the bottom and fits the zoom.
+  function drawRuler() {
+    const { dpr } = view;
     ctx.save();
-    ctx.fillStyle = th.dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.035)';
-    ctx.fillRect(0, y0, W, 46);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const h = 40, y0 = view.ch - h;
+    ctx.fillStyle = th.dark ? 'rgba(16,21,28,0.88)' : 'rgba(255,255,255,0.9)';
+    ctx.fillRect(0, y0, view.cw, h);
+    const pxPerCm = CM * view.s;
+    const steps = [[1, 0.2], [2, 0.5], [5, 1], [10, 2], [20, 5], [50, 10], [100, 20], [200, 50], [500, 100], [1000, 200], [2000, 500]];
+    const [lab, tick] = steps.find(([l]) => l * pxPerCm >= 56) || steps[steps.length - 1];
+    const per = Math.round(lab / tick);
+    const r = visRect();
     ctx.strokeStyle = th.ink;
     ctx.fillStyle = th.ink;
-    ctx.globalAlpha = 0.7;
+    ctx.globalAlpha = 0.75;
     ctx.lineWidth = 1;
-    ctx.font = '600 13px system-ui, sans-serif';
+    ctx.font = '600 12px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    for (let cm = 0; cm <= W / CM; cm++) {
-      const x = cm * CM;
-      const h = cm % 10 === 0 ? 14 : cm % 5 === 0 ? 9 : 5;
-      ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + h); ctx.stroke();
-      if (cm % 10 === 0 && cm > 0 && cm < W / CM) ctx.fillText(String(cm), x, y0 + 32);
+    for (let i = Math.ceil(r.x0 / CM / tick); i * tick * CM <= r.x1; i++) {
+      const x = view.ox + i * tick * CM * view.s;
+      const major = i % per === 0;
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + (major ? 12 : 6)); ctx.stroke();
+      if (major) ctx.fillText(String(Math.round(i * tick * 10) / 10), x, y0 + 28);
     }
     ctx.textAlign = 'start';
-    ctx.fillText('cm', 8, y0 + 32);
+    ctx.fillStyle = th.dark ? 'rgba(16,21,28,1)' : '#fff';
+    ctx.globalAlpha = 1;
+    ctx.fillRect(0, y0 + 14, 30, 22);
+    ctx.fillStyle = th.ink;
+    ctx.fillText('cm', 8, y0 + 28);
     ctx.restore();
   }
 
@@ -504,7 +648,12 @@
       let pts = [];
       if (o.type === 'lens' || o.type === 'dlens') {
         const u = dirOf(o.angle);
-        pts = [add(V(o.x, o.y), mul(u, o.focal)), sub(V(o.x, o.y), mul(u, o.focal))];
+        // For a thick lens the focal length is measured from the principal planes,
+        // so the real focal points sit a little away from centre ± f.
+        const L = lensShape(o), n = LENS_N;
+        const f = o.type === 'lens' ? o.focal : -o.focal, R1 = o.type === 'lens' ? L.R : -L.R;
+        const d = Math.abs(L.t / 2 - f * (n - 1) * L.t / (n * R1) + f);
+        pts = [add(V(o.x, o.y), mul(u, d)), sub(V(o.x, o.y), mul(u, d))];
       } else if (o.type === 'concave' || o.type === 'convex') {
         const u = dirOf(o.angle);
         pts = [o.type === 'concave' ? add(V(o.x, o.y), mul(u, o.focal)) : sub(V(o.x, o.y), mul(u, o.focal))];
@@ -522,7 +671,7 @@
     ctx.lineCap = 'round';
     ctx.globalCompositeOperation = th.dark ? 'lighter' : 'source-over';
     for (const sg of segs) {
-      const a = Math.min(1, Math.sqrt(sg.I));
+      const a = Math.min(1, Math.pow(sg.I, 0.7)); // faint rays (e.g. 4 % reflections) stay faint
       const c = beamRGB(sg.wl);
       if (th.dark) {
         ctx.strokeStyle = rgba(c, 0.13 * a);
@@ -596,6 +745,7 @@
       }
       case 'mirror': {
         const [a, b] = g.line;
+        drawHatch([a, b], mul(u, -1)); // painted back side
         ctx.strokeStyle = SILVER(); ctx.lineWidth = 5;
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         break;
@@ -620,28 +770,17 @@
         break;
       }
       case 'lens': case 'dlens': {
-        const [a, b] = g.line, gl = GLASS();
-        ctx.beginPath();
-        if (o.type === 'lens') {
-          const bulge = 22;
-          ctx.moveTo(a.x, a.y);
-          ctx.quadraticCurveTo(c.x + u.x * bulge, c.y + u.y * bulge, b.x, b.y);
-          ctx.quadraticCurveTo(c.x - u.x * bulge, c.y - u.y * bulge, a.x, a.y);
-        } else {
-          const e = 12, m = 1;
-          const a1 = add(a, mul(u, e)), b1 = add(b, mul(u, e)), a2 = sub(a, mul(u, e)), b2 = sub(b, mul(u, e));
-          ctx.moveTo(a1.x, a1.y);
-          ctx.quadraticCurveTo(c.x + u.x * m - u.x * 10, c.y + u.y * m - u.y * 10, b1.x, b1.y);
-          ctx.lineTo(b2.x, b2.y);
-          ctx.quadraticCurveTo(c.x - u.x * m + u.x * 10, c.y - u.y * m + u.y * 10, a2.x, a2.y);
-          ctx.closePath();
-        }
+        const gl = GLASS();
+        polyPath(g.body);
         ctx.fillStyle = gl.fill; ctx.fill();
         ctx.strokeStyle = gl.stroke; ctx.lineWidth = 1.5; ctx.stroke();
         break;
       }
       case 'concave': case 'convex': {
         const A = g.arc;
+        const pts = arcPts(A.c, A.r, A.a0, A.a0 + A.span, 30);
+        // the back is away from the centre for concave, towards it for convex
+        drawHatch(pts, null, o.type === 'concave' ? 1 : -1, A.c);
         ctx.strokeStyle = SILVER(); ctx.lineWidth = 5;
         ctx.beginPath(); ctx.arc(A.c.x, A.c.y, A.r, -rad(A.a0), -rad(A.a0 + A.span), true); ctx.stroke();
         break;
@@ -657,7 +796,27 @@
     ctx.restore();
   }
 
-  function handlePos(o) { return add(V(o.x, o.y), mul(dirOf(o.angle), extent(o) + 30)); }
+  // Short slanted lines on the non-reflecting (painted) side of a mirror.
+  function drawHatch(pts, side, sign, center) {
+    ctx.save();
+    ctx.strokeStyle = th.dark ? 'rgba(200,210,225,0.45)' : 'rgba(60,70,85,0.5)';
+    ctx.lineWidth = 1.2;
+    let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], seg = len(sub(b, a));
+      const tdir = norm(sub(b, a));
+      for (let d = 12 - acc; d < seg; d += 12) {
+        const p = add(a, mul(tdir, d));
+        const out = side || mul(norm(sub(p, center)), sign);
+        const q = add(add(p, mul(out, 9)), mul(tdir, -6));
+        ctx.beginPath(); ctx.moveTo(p.x + out.x * 2.5, p.y + out.y * 2.5); ctx.lineTo(q.x, q.y); ctx.stroke();
+      }
+      acc = (acc + seg) % 12;
+    }
+    ctx.restore();
+  }
+
+  function handlePos(o) { return add(V(o.x, o.y), mul(dirOf(o.angle), extent(o) + 30 / view.s)); }
 
   function drawSelection(o) {
     const c = V(o.x, o.y), h = handlePos(o);
@@ -667,13 +826,13 @@
     ctx.lineWidth = 1.5 / view.s;
     ctx.setLineDash([6, 5]);
     ctx.globalAlpha = 0.8;
-    ctx.beginPath(); ctx.arc(c.x, c.y, extent(o) + 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(c.x, c.y, extent(o) + 10 / view.s, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
     ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(h.x, h.y); ctx.stroke();
-    ctx.beginPath(); ctx.arc(h.x, h.y, 9, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(h.x, h.y, 4, -2.4, 1.6); ctx.stroke();
+    ctx.beginPath(); ctx.arc(h.x, h.y, 10 / view.s, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 / view.s;
+    ctx.beginPath(); ctx.arc(h.x, h.y, 4.5 / view.s, -2.4, 1.6); ctx.stroke();
     ctx.restore();
   }
 
@@ -755,70 +914,156 @@
 
   // ---------- interaction ----------
   let drag = null;
+  const pointers = new Map();
+  let pinch = null;
+  let saveTimer = 0;
+  const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 300); };
 
   function select(id) {
     if (selId === id) return;
     selId = id;
     renderPanel();
+    requestDraw();
   }
 
+  // The table is endless; on the straight-line bench things stay on the optical axis.
   function constrain(o) {
-    o.x = clamp(o.x, 0, W);
-    o.y = bench() ? AXIS : clamp(o.y, 0, H);
+    if (bench()) o.y = AXIS;
+  }
+
+  // Make the selected thing bigger or smaller. Returns false if it has no size.
+  function resizeObj(o, f) {
+    if (o.type === 'laser') return false;
+    if (o.type === 'lamp' && o.beam === 'point') o.spread = clamp(o.spread * f, 5, 170);
+    else if (o.type === 'block') { o.w = clamp(o.w * f, 30, 800); o.h = clamp(o.h * f, 30, 800); }
+    else if (o.type === 'semicircle') o.size = clamp(o.size * f, 30, 400);
+    else o.size = clamp(o.size * f, 30, 600);
+    syncPanel();
+    requestDraw();
+    saveSoon();
+    return true;
+  }
+
+  // Wheel / pinch: changes the size of the selected thing, otherwise zooms the view.
+  function applyScale(f, p) {
+    const o = selected();
+    if (o && resizeObj(o, f)) return;
+    zoomAt(f, p.x, p.y);
+  }
+
+  function rotateObj(o, d) {
+    o.angle = wrap(Math.round(o.angle + d));
+    syncPanel();
+    requestDraw();
+    saveSoon();
+  }
+
+  function overTrash(e) {
+    const r = trashEl.getBoundingClientRect();
+    return e.clientX >= r.left - 10 && e.clientX <= r.right + 10 && e.clientY >= r.top - 10 && e.clientY <= r.bottom + 10;
   }
 
   function bindCanvas() {
     canvas.addEventListener('pointerdown', e => {
-      const q = toWorld(e);
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, screenPos(e));
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        if (drag && drag.mode === 'move') { drag.o.x = drag.x0; drag.o.y = drag.y0; }
+        drag = null;
+        trashEl.classList.remove('show');
+        pinch = { d: len(sub(a, b)) };
+        return;
+      }
+      const q = toWorld(e), sp = screenPos(e);
       const sel = selected();
-      if (sel && len(sub(q, handlePos(sel))) < 16 / view.s + 6) {
+      if (sel && len(sub(q, handlePos(sel))) < 18 / view.s) {
         drag = { mode: 'rotate', o: sel };
       } else {
         const o = pick(q);
-        select(o ? o.id : null);
-        drag = o ? { mode: 'move', o, dx: o.x - q.x, dy: o.y - q.y } : null;
+        if (o) {
+          select(o.id);
+          drag = { mode: 'move', o, dx: o.x - q.x, dy: o.y - q.y, x0: o.x, y0: o.y, sp, moved: false };
+        } else {
+          drag = { mode: 'pan', sp, ox: view.ox, oy: view.oy, moved: false };
+        }
       }
-      if (drag) canvas.setPointerCapture(e.pointerId);
       requestDraw();
     });
+
     canvas.addEventListener('pointermove', e => {
-      const q = toWorld(e);
+      if (pointers.has(e.pointerId)) pointers.set(e.pointerId, screenPos(e));
+      if (pinch && pointers.size >= 2) {
+        const [a, b] = [...pointers.values()];
+        const d = len(sub(a, b));
+        if (pinch.d > 0) applyScale(d / pinch.d, mul(add(a, b), 0.5));
+        pinch.d = d;
+        return;
+      }
+      const q = toWorld(e), sp = screenPos(e);
       if (!drag) {
         const sel = selected();
-        const overHandle = sel && len(sub(q, handlePos(sel))) < 16 / view.s + 6;
+        const overHandle = sel && len(sub(q, handlePos(sel))) < 18 / view.s;
         canvas.style.cursor = overHandle ? 'alias' : pick(q) ? 'grab' : 'default';
         return;
       }
-      const o = drag.o;
+      if (drag.sp && len(sub(sp, drag.sp)) > 4) drag.moved = true;
       if (drag.mode === 'move') {
+        if (!drag.moved) return;
+        const o = drag.o;
         o.x = q.x + drag.dx;
         o.y = q.y + drag.dy;
         constrain(o);
         canvas.style.cursor = 'grabbing';
+        trashEl.classList.add('show');
+        trashEl.classList.toggle('hot', overTrash(e));
+      } else if (drag.mode === 'pan') {
+        view.ox = drag.ox + sp.x - drag.sp.x;
+        view.oy = drag.oy + sp.y - drag.sp.y;
+        canvas.style.cursor = 'grabbing';
       } else {
-        let a = angOf(sub(q, V(o.x, o.y)));
+        const o = drag.o;
+        const a = angOf(sub(q, V(o.x, o.y)));
         o.angle = wrap(e.shiftKey ? Math.round(a / 15) * 15 : Math.round(a));
       }
       syncPanel();
       requestDraw();
     });
-    const end = () => { if (drag) { drag = null; save(); } };
+
+    const end = e => {
+      pointers.delete(e.pointerId);
+      if (pinch) {
+        if (pointers.size < 2) { pinch = null; saveSoon(); }
+        return;
+      }
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      canvas.style.cursor = 'default';
+      const dropInTrash = d.mode === 'move' && d.moved && trashEl.classList.contains('show') && overTrash(e);
+      trashEl.classList.remove('show', 'hot');
+      if (dropInTrash) { removeObj(d.o.id); return; }
+      if (d.mode === 'pan' && !d.moved) select(null);
+      if (d.mode !== 'pan') save();
+      requestDraw();
+    };
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
+
     canvas.addEventListener('wheel', e => {
-      const o = selected();
-      if (!o) return;
       e.preventDefault();
-      o.angle = wrap(o.angle + (e.deltaY > 0 ? -1 : 1) * (e.shiftKey ? 1 : 5));
-      syncPanel();
-      requestDraw();
-      clearTimeout(bindCanvas.saveT);
-      bindCanvas.saveT = setTimeout(save, 300);
+      // trackpad pinch arrives as ctrl+wheel with small steps
+      const f = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
+      applyScale(f, screenPos(e));
     }, { passive: false });
 
     window.addEventListener('keydown', e => {
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
       const o = selected();
+      const center = V(view.cw / 2, view.ch / 2);
+      if (e.key === '+' || e.key === '=') { applyScale(1.15, center); return; }
+      if (e.key === '-') { applyScale(1 / 1.15, center); return; }
       if (!o) return;
       const step = e.shiftKey ? 10 : 1;
       let used = true;
@@ -836,19 +1081,23 @@
       if (!used) return;
       e.preventDefault();
       if (selected()) { constrain(o); syncPanel(); }
-      save();
+      saveSoon();
       requestDraw();
     });
   }
 
   function freeSpot() {
+    const c = V((view.cw / 2 - view.ox) / view.s, (view.ch / 2 - view.oy) / view.s);
     if (bench()) {
       const xs = objs().map(o => o.x);
-      for (let x = 300; x < W - 50; x += 60) if (xs.every(v => Math.abs(v - x) > 50)) return V(x, AXIS);
-      return V(W / 2, AXIS);
+      for (let k = 0; k < 40; k++) {
+        const x = c.x + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 60;
+        if (xs.every(v => Math.abs(v - x) > 50)) return V(x, AXIS);
+      }
+      return V(c.x, AXIS);
     }
     const n = objs().length;
-    return V(W / 2 + ((n * 37) % 160) - 80, H / 2 + ((n * 53) % 140) - 70);
+    return V(c.x + ((n * 37) % 120) - 60, c.y + ((n * 53) % 100) - 50);
   }
 
   function addObj(type, x, y, angle, props) {
@@ -862,9 +1111,24 @@
     requestDraw();
     return o;
   }
+  function duplicateObj(o) {
+    const copy = JSON.parse(JSON.stringify(o));
+    delete copy.id; delete copy.type; delete copy.x; delete copy.y; delete copy.angle;
+    const off = 30 / Math.min(1, view.s);
+    return addObj(o.type, o.x + off, o.y + (bench() ? 0 : off), o.angle, copy);
+  }
   function removeObj(id) {
     state[state.mode] = objs().filter(o => o.id !== id);
     if (selId === id) selId = null;
+    save();
+    renderPanel();
+    requestDraw();
+  }
+  function clearAll(ask) {
+    if (!objs().length) return;
+    if (ask && !window.confirm(t('confirm.clearAll'))) return;
+    state[state.mode] = [];
+    selId = null;
     save();
     renderPanel();
     requestDraw();
@@ -874,6 +1138,101 @@
     selId = null;
     document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)));
     save();
+    renderPanel();
+    if (view.cw) fitView();
+  }
+
+  // ---------- on-table controls: edit bar, zoom, trash ----------
+  let editBar, trashEl, zoomLabel;
+  const ICONS = {
+    rotL: '<path d="M4 9a8 8 0 1 1 1.5 7.5"/><path d="M4 4v5h5"/>',
+    rotR: '<path d="M20 9a8 8 0 1 0-1.5 7.5"/><path d="M20 4v5h-5"/>',
+    smaller: '<path d="M5 12h14"/>',
+    bigger: '<path d="M12 5v14M5 12h14"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'
+  };
+  const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
+
+  function iconBtn(key, titleKey, fn, extraCls) {
+    const b = document.createElement('button');
+    b.className = 'ibtn' + (extraCls ? ' ' + extraCls : '');
+    b.innerHTML = svg(key);
+    b.dataset.i18nTitle = titleKey;
+    b.addEventListener('click', e => { e.stopPropagation(); fn(); });
+    return b;
+  }
+
+  function buildOverlay() {
+    editBar = document.createElement('div');
+    editBar.className = 'editbar';
+    const withSel = fn => () => { const o = selected(); if (o) fn(o); };
+    editBar.append(
+      iconBtn('rotL', 'act.rotateLeft', withSel(o => rotateObj(o, 15))),
+      iconBtn('rotR', 'act.rotateRight', withSel(o => rotateObj(o, -15))),
+      iconBtn('smaller', 'act.smaller', withSel(o => resizeObj(o, 1 / 1.2)), 'size-btn'),
+      iconBtn('bigger', 'act.bigger', withSel(o => resizeObj(o, 1.2)), 'size-btn'),
+      iconBtn('copy', 'act.duplicate', withSel(duplicateObj)),
+      iconBtn('trash', 'act.delete', withSel(o => removeObj(o.id)), 'danger')
+    );
+    stage.appendChild(editBar);
+
+    const tools = document.getElementById('stageTools');
+    zoomLabel = document.createElement('button');
+    zoomLabel.className = 'zoom-label';
+    zoomLabel.dataset.i18nTitle = 'act.fit';
+    zoomLabel.addEventListener('click', fitView);
+    const center = () => V(view.cw / 2, view.ch / 2);
+    const zoomGroup = document.createElement('div');
+    zoomGroup.className = 'tool-group';
+    zoomGroup.append(
+      iconBtn('smaller', 'act.zoomOut', () => { const c = center(); zoomAt(1 / 1.25, c.x, c.y); }),
+      zoomLabel,
+      iconBtn('bigger', 'act.zoomIn', () => { const c = center(); zoomAt(1.25, c.x, c.y); }),
+      iconBtn('fit', 'act.fit', fitView)
+    );
+    const editGroup = document.createElement('div');
+    editGroup.className = 'tool-group';
+    editGroup.append(iconBtn('undo', 'act.undo', undo), iconBtn('trash', 'act.deleteAll', () => clearAll(true), 'danger'));
+    tools.append(zoomGroup, editGroup);
+
+    trashEl = document.createElement('div');
+    trashEl.className = 'trash-zone';
+    trashEl.innerHTML = svg('trash') + '<span data-i18n="hint.trash"></span>';
+    stage.appendChild(trashEl);
+    NO.i18n.apply(stage);
+  }
+
+  function updateOverlay() {
+    if (zoomLabel) zoomLabel.textContent = Math.round(view.s / tableScale() * 100) + ' %';
+    const o = selected();
+    if (!editBar) return;
+    if (!o || (drag && drag.mode !== 'pan' && drag.moved) || pinch) { editBar.classList.remove('show'); return; }
+    editBar.querySelectorAll('.size-btn').forEach(b => { b.disabled = o.type === 'laser'; });
+    const e = extent(o) * view.s;
+    const sx = view.ox + o.x * view.s, sy = view.oy + o.y * view.s;
+    const bw = editBar.offsetWidth || 240, bh = editBar.offsetHeight || 44;
+    let top = sy - e - bh - 16;
+    if (top < 60) top = sy + e + 16;
+    editBar.style.left = clamp(sx - bw / 2, 8, view.cw - bw - 8) + 'px';
+    editBar.style.top = clamp(top, 56, view.ch - bh - 8) + 'px';
+    editBar.classList.add('show');
+  }
+
+  // ---------- undo ----------
+  const history = [];
+  let lastSaved = null;
+  function undo() {
+    if (!history.length) return;
+    const prev = history.pop();
+    const keepMode = state.mode;
+    state = JSON.parse(prev);
+    state.mode = keepMode;
+    lastSaved = JSON.stringify(state);
+    store.set('no.light.v1', lastSaved);
+    if (!objs().some(o => o.id === selId)) selId = null;
     renderPanel();
     requestDraw();
   }
@@ -901,6 +1260,48 @@
     return `<svg viewBox="0 0 24 24">${ico[type]}</svg>`;
   }
 
+  // Drag a thing from the list and drop it where you want it on the table.
+  // A plain click (or a tap on a phone) puts it in the middle of the view.
+  function bindToolDrag(b, type) {
+    b.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch' || e.button !== 0) return; // phones: tap to add, so the list can scroll
+      e.preventDefault();
+      b.setPointerCapture(e.pointerId);
+      const start = V(e.clientX, e.clientY);
+      let ghost = null;
+      const move = ev => {
+        if (!ghost && len(sub(V(ev.clientX, ev.clientY), start)) > 6) {
+          ghost = document.createElement('div');
+          ghost.className = 'drag-ghost';
+          ghost.innerHTML = b.querySelector('.ico').innerHTML;
+          document.body.appendChild(ghost);
+        }
+        if (ghost) { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; }
+      };
+      const finish = (ev, cancelled) => {
+        b.removeEventListener('pointermove', move);
+        b.removeEventListener('pointerup', up);
+        b.removeEventListener('pointercancel', cancel);
+        if (cancelled) { if (ghost) ghost.remove(); return; }
+        if (!ghost) { addObj(type); return; }
+        ghost.remove();
+        const r = canvas.getBoundingClientRect();
+        if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+          const q = toWorld(ev);
+          addObj(type, q.x, q.y);
+        }
+      };
+      const up = ev => finish(ev, false);
+      const cancel = ev => finish(ev, true);
+      b.addEventListener('pointermove', move);
+      b.addEventListener('pointerup', up);
+      b.addEventListener('pointercancel', cancel);
+    });
+    // keyboard and touch
+    b.addEventListener('click', e => { if (e.detail === 0 || e.pointerType === 'touch' || b._touch) addObj(type); b._touch = false; });
+    b.addEventListener('pointerup', e => { if (e.pointerType === 'touch') b._touch = true; });
+  }
+
   function renderToolbox() {
     const tb = document.getElementById('toolbox');
     tb.innerHTML = '';
@@ -913,7 +1314,7 @@
         b.className = 'tool';
         b.innerHTML = `<span class="ico">${icon(type)}</span><span></span>`;
         b.lastChild.textContent = t('obj.' + type);
-        b.addEventListener('click', () => addObj(type));
+        bindToolDrag(b, type);
         tb.appendChild(b);
       });
     });
@@ -939,7 +1340,7 @@
     const show = () => {
       const v = toShow(o[key]);
       inp.value = v;
-      val.textContent = (Number.isInteger(step) ? Math.round(v) : v.toFixed(2)) + (unit || '');
+      val.textContent = (Number.isInteger(step) ? Math.round(v) : v.toFixed(step < 0.1 ? 2 : 1)) + (unit || '');
     };
     inp.addEventListener('input', () => {
       o[key] = fromShow(parseFloat(inp.value));
@@ -1029,10 +1430,10 @@
       chk.append(cb, el('span', null, t('opt.angles')));
       panel.append(chk);
       const row = el('div', 'row');
-      const clear = el('button', 'btn small', t('act.clear'));
-      clear.addEventListener('click', () => { state[state.mode] = []; selId = null; save(); renderPanel(); requestDraw(); });
+      const clear = el('button', 'btn small danger', t('act.deleteAll'));
+      clear.addEventListener('click', () => clearAll(true));
       const reset = el('button', 'btn small', t('act.reset'));
-      reset.addEventListener('click', () => { state[state.mode] = defaultScene(state.mode); selId = null; save(); renderPanel(); requestDraw(); });
+      reset.addEventListener('click', () => { state[state.mode] = defaultScene(state.mode); selId = null; save(); renderPanel(); fitView(); });
       row.append(clear, reset);
       panel.append(row);
       return;
@@ -1048,7 +1449,7 @@
 
     // The few settings everyone needs come first; the rest hide under "More settings".
     const basic = [], more = [];
-    if (bench()) basic.push(rangeField(o, 'x', 'prop.position', 0, W / CM, 0.5, cmShow, cmSet, ' cm'));
+    if (bench()) basic.push(rangeField(o, 'x', 'prop.position', Math.min(-50, Math.floor(o.x / CM) - 50), Math.max(250, Math.ceil(o.x / CM) + 50), 0.5, cmShow, cmSet, ' cm'));
     basic.push(rangeField(o, 'angle', 'prop.angle', 0, 359, 1, v => v, v => v, '°'));
 
     switch (o.type) {
@@ -1059,29 +1460,29 @@
         basic.push(swatchField(o, 'prop.color', ['white', 'red', 'yellow', 'green', 'blue', 'violet']));
         basic.push(selectField(o, 'beam', 'prop.beam', [['parallel', 'beam.parallel'], ['point', 'beam.point']]));
         more.push(rangeField(o, 'rays', 'prop.rays', 1, 15, 1, v => v, v => v, ''));
-        if (o.beam === 'point') more.push(rangeField(o, 'spread', 'prop.spread', 5, 120, 1, v => v, v => v, '°'));
-        else more.push(rangeField(o, 'size', 'prop.size', 4, 30, 1, cmShow, cmSet, ' cm'));
+        if (o.beam === 'point') basic.push(rangeField(o, 'spread', 'prop.spread', 5, 170, 1, v => v, v => v, '°'));
+        else basic.push(rangeField(o, 'size', 'prop.size', 3, 60, 1, cmShow, cmSet, ' cm'));
         break;
       case 'filter':
         basic.push(swatchField(o, 'prop.color', ['red', 'yellow', 'green', 'blue']));
-        more.push(rangeField(o, 'size', 'prop.size', 4, 30, 1, cmShow, cmSet, ' cm'));
+        basic.push(rangeField(o, 'size', 'prop.size', 3, 60, 1, cmShow, cmSet, ' cm'));
         break;
       case 'concave': case 'convex': case 'lens': case 'dlens':
-        basic.push(rangeField(o, 'focal', 'prop.focal', 5, 40, 0.5, cmShow, cmSet, ' cm'));
-        more.push(rangeField(o, 'size', 'prop.size', 4, 30, 1, cmShow, cmSet, ' cm'));
+        basic.push(rangeField(o, 'focal', 'prop.focal', 5, 60, 0.5, cmShow, cmSet, ' cm'));
+        basic.push(rangeField(o, 'size', 'prop.size', 3, 60, 1, cmShow, cmSet, ' cm'));
         break;
       case 'block':
-        more.push(rangeField(o, 'w', 'prop.width', 4, 40, 1, cmShow, cmSet, ' cm'));
-        more.push(rangeField(o, 'h', 'prop.height', 4, 40, 1, cmShow, cmSet, ' cm'));
+        basic.push(rangeField(o, 'w', 'prop.width', 3, 80, 1, cmShow, cmSet, ' cm'));
+        basic.push(rangeField(o, 'h', 'prop.height', 3, 80, 1, cmShow, cmSet, ' cm'));
         break;
       case 'prism':
-        more.push(rangeField(o, 'size', 'prop.size', 6, 30, 1, cmShow, cmSet, ' cm'));
+        basic.push(rangeField(o, 'size', 'prop.size', 3, 60, 1, cmShow, cmSet, ' cm'));
         break;
       case 'semicircle':
-        more.push(rangeField(o, 'size', 'prop.size', 4, 20, 1, cmShow, cmSet, ' cm'));
+        basic.push(rangeField(o, 'size', 'prop.size', 3, 40, 1, cmShow, cmSet, ' cm'));
         break;
       default:
-        more.push(rangeField(o, 'size', 'prop.size', 4, 30, 1, cmShow, cmSet, ' cm'));
+        basic.push(rangeField(o, 'size', 'prop.size', 3, 60, 1, cmShow, cmSet, ' cm'));
     }
     if ('n' in o) {
       basic.push(selectField(o, 'material', 'prop.material',
@@ -1095,11 +1496,7 @@
 
     const row = el('div', 'row');
     const dup = el('button', 'btn small', t('act.duplicate'));
-    dup.addEventListener('click', () => {
-      const copy = JSON.parse(JSON.stringify(o));
-      delete copy.id; delete copy.type; delete copy.x; delete copy.y; delete copy.angle;
-      addObj(o.type, o.x + (bench() ? 60 : 30), o.y + (bench() ? 0 : 30), o.angle, copy);
-    });
+    dup.addEventListener('click', () => duplicateObj(o));
     const del = el('button', 'btn small danger', t('act.delete'));
     del.addEventListener('click', () => removeObj(o.id));
     row.append(dup, del);
@@ -1133,6 +1530,7 @@
 
   NO.lab = {
     id: 'light',
+    _trace: () => trace(objs()), // for testing the physics
     describe() {
       const tr = trace(objs());
       return {
@@ -1215,7 +1613,7 @@
           return 'Updated ' + o.id;
         }
         case 'remove_object': removeObj(a.id); return 'Removed ' + a.id;
-        case 'clear_table': state[state.mode] = []; selId = null; save(); renderPanel(); requestDraw(); return 'Cleared';
+        case 'clear_table': clearAll(false); return 'Cleared';
         case 'set_mode': setMode(a.mode); return 'Mode is now ' + state.mode;
       }
       throw new Error('Unknown tool ' + name);
@@ -1229,14 +1627,17 @@
     stage = document.getElementById('stage');
     panel = document.getElementById('panel');
     load();
+    lastSaved = JSON.stringify(state);
     readTheme();
     renderToolbox();
-    NO.app.tip(stage, 'tip.light', 'no.tip.light');
+    buildOverlay();
+    buildZoomSlider();
+    NO.app.tip(stage, 'tip.light', 'no.tip.light2');
     bindCanvas();
     document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
     setMode(state.mode);
     new ResizeObserver(resize).observe(stage);
     NO.app.onTheme(() => { readTheme(); requestDraw(); });
-    NO.i18n.onChange(() => { renderToolbox(); renderPanel(); requestDraw(); });
+    NO.i18n.onChange(() => { renderToolbox(); renderPanel(); NO.i18n.apply(stage); requestDraw(); });
   });
 })();
