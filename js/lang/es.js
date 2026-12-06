@@ -102,7 +102,7 @@ NO.i18n.add('es', {
     'try.ripple.3': 'Prueba Abertura estrecha. ¡Las ondas se abren detrás de la pared!',
 
     'info.title': '¿Qué está pasando?',
-    'info.scene.bench': 'Aquí todo está en una línea recta, como en el laboratorio del colegio. La regla de abajo muestra centímetros. F muestra dónde la lente junta la luz.',
+    'info.scene.bench': 'Aquí hay una línea recta, el eje óptico, y una regla en cm, como en el laboratorio del colegio. Pon las cosas sobre la línea o donde quieras. F muestra dónde las lentes y los espejos juntan la luz.',
     'info.scene.free': 'Aquí la luz puede ir en cualquier dirección. La luz siempre va recta hasta que choca con algo.',
     'info.laser': 'Un láser da un rayo fino de un solo color. La luz va recta hasta que choca con algo.',
     'info.lamp': 'Una lámpara envía muchos rayos a la vez.',
@@ -197,6 +197,11 @@ NO.i18n.add('es', {
     'label.enlarged': 'el movimiento del aire está aumentado',
     'prop.temp': 'Temperatura del aire',
     'info.temp': 'En el aire caliente las moléculas se mueven más rápido, así que el sonido viaja un poco más rápido. A 20 °C el sonido recorre 343 metros por segundo.',
+    'settings.title': 'Ajustes',
+    'settings.snap': 'Autocorrección',
+    'settings.snapHint': 'Alinea suavemente las cosas con la lámpara o el láser cuando las mueves despacio cerca. Tira un poco más para soltarlas.',
+    'prop.posX': 'Posición izquierda–derecha',
+    'prop.posY': 'Posición arriba–abajo',
     'ai.close': 'Cerrar'
   }
 });

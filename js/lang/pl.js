@@ -102,7 +102,7 @@ NO.i18n.add('pl', {
     'try.ripple.3': 'Wypróbuj Wąską szczelinę. Fale rozchodzą się za ścianą!',
 
     'info.title': 'Co się dzieje?',
-    'info.scene.bench': 'Tutaj wszystko stoi na jednej prostej linii, jak w szkolnym laboratorium. Linijka na dole pokazuje centymetry. F pokazuje, gdzie soczewka zbiera światło.',
+    'info.scene.bench': 'Tutaj jest prosta linia — oś optyczna — i linijka w centymetrach, jak w szkolnym laboratorium. Stawiaj rzeczy na linii albo gdzie chcesz. F pokazuje, gdzie soczewki i lustra zbierają światło.',
     'info.scene.free': 'Tutaj światło może iść w każdą stronę. Światło zawsze idzie prosto, aż w coś trafi.',
     'info.laser': 'Laser świeci cienkim promieniem w jednym kolorze. Światło idzie prosto, aż w coś trafi.',
     'info.lamp': 'Lampa wysyła wiele promieni naraz.',
@@ -197,6 +197,11 @@ NO.i18n.add('pl', {
     'label.enlarged': 'ruch powietrza jest powiększony',
     'prop.temp': 'Temperatura powietrza',
     'info.temp': 'W ciepłym powietrzu cząsteczki poruszają się szybciej, więc dźwięk biegnie trochę szybciej. W 20 °C dźwięk pokonuje 343 metry na sekundę.',
+    'settings.title': 'Ustawienia',
+    'settings.snap': 'Autowyrównanie',
+    'settings.snapHint': 'Delikatnie wyrównuje rzeczy do wysokości lampy lub lasera, gdy powoli przesuwasz je blisko. Pociągnij trochę mocniej, żeby puścić.',
+    'prop.posX': 'Miejsce lewo–prawo',
+    'prop.posY': 'Miejsce góra–dół',
     'ai.close': 'Zamknij'
   }
 });

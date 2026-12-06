@@ -102,7 +102,7 @@ NO.i18n.add('sv', {
     'try.ripple.3': 'Prova Smal öppning. Vågorna sprider sig bakom väggen!',
 
     'info.title': 'Vad händer?',
-    'info.scene.bench': 'Här står allt på en rak linje, som i skolans labb. Linjalen längst ner visar centimeter. F visar var linsen samlar ljuset.',
+    'info.scene.bench': 'Här finns en rak linje, den optiska axeln, och en linjal i cm, som i skolans labb. Ställ sakerna på linjen eller var du vill. F visar var linser och speglar samlar ljuset.',
     'info.scene.free': 'Här kan ljuset gå åt alla håll. Ljus går alltid rakt fram tills det träffar något.',
     'info.laser': 'En laser lyser med en smal stråle i en färg. Ljuset går rakt fram tills det träffar något.',
     'info.lamp': 'En lampa skickar ut många strålar på en gång.',
@@ -197,6 +197,11 @@ NO.i18n.add('sv', {
     'label.enlarged': 'luftens rörelse är förstorad',
     'prop.temp': 'Luftens temperatur',
     'info.temp': 'I varm luft rör sig molekylerna snabbare, så ljudet går lite fortare. Vid 20 °C går ljudet 343 meter per sekund.',
+    'settings.title': 'Inställningar',
+    'settings.snap': 'Autojustering',
+    'settings.snapHint': 'Rättar mjukt in saker i höjd med lampan eller lasern när du flyttar dem långsamt nära. Dra lite till för att släppa.',
+    'prop.posX': 'Plats vänster–höger',
+    'prop.posY': 'Plats upp–ner',
     'ai.close': 'Stäng'
   }
 });

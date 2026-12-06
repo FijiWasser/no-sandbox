@@ -102,7 +102,7 @@ NO.i18n.add('tr', {
     'try.ripple.3': 'Dar aralığı dene. Dalgalar duvarın arkasında yayılıyor!',
 
     'info.title': 'Ne oluyor?',
-    'info.scene.bench': 'Burada her şey okul laboratuvarındaki gibi tek bir düz çizgi üzerinde durur. Alttaki cetvel santimetreyi gösterir. F, merceğin ışığı topladığı yerdir.',
+    'info.scene.bench': 'Burada okul laboratuvarındaki gibi düz bir çizgi, yani optik eksen, ve santimetre cetveli var. Şeyleri çizginin üstüne ya da istediğin yere koy. F, merceklerin ve aynaların ışığı topladığı yeri gösterir.',
     'info.scene.free': 'Burada ışık her yöne gidebilir. Işık bir şeye çarpana kadar hep düz gider.',
     'info.laser': 'Lazer tek renkli ince bir ışın verir. Işık bir şeye çarpana kadar düz gider.',
     'info.lamp': 'Lamba aynı anda birçok ışın gönderir.',
@@ -197,6 +197,11 @@ NO.i18n.add('tr', {
     'label.enlarged': 'havanın hareketi büyütülmüştür',
     'prop.temp': 'Hava sıcaklığı',
     'info.temp': 'Sıcak havada moleküller daha hızlı hareket eder, bu yüzden ses biraz daha hızlı gider. 20 °C’de ses saniyede 343 metre gider.',
+    'settings.title': 'Ayarlar',
+    'settings.snap': 'Otomatik hizalama',
+    'settings.snapHint': 'Bir şeyi lambaya ya da lazere yakın yavaşça taşıdığında onu hafifçe aynı hizaya getirir. Bırakmak için biraz daha çek.',
+    'prop.posX': 'Konum sol–sağ',
+    'prop.posY': 'Konum yukarı–aşağı',
     'ai.close': 'Kapat'
   }
 });

@@ -102,7 +102,7 @@ NO.i18n.add('so', {
     'try.ripple.3': 'Tijaabi Dalool cidhiidhi ah. Mowjaduhu derbiga gadaashiisa ayay ku faafaan!',
 
     'info.title': 'Maxaa dhacaya?',
-    'info.scene.bench': 'Halkan wax walba waxay saaran yihiin hal xariiq oo toosan, sida shaybaarka dugsiga. Mitirka hoose wuxuu muujinayaa sentimitir. F waa meesha lens-ku iftiinka isku keeno.',
+    'info.scene.bench': 'Halkan waxaa ku yaal xariiq toosan, dhidibka indhaha, iyo mitir sentimitir ah, sida shaybaarka dugsiga. Waxyaabaha dul dhig xariiqda ama meel kasta oo aad rabto. F waa meesha lens-ka iyo muraayaduhu iftiinka isku keenaan.',
     'info.scene.free': 'Halkan iftiinku dhinac kasta wuu u socon karaa. Iftiinku had iyo jeer si toos ah ayuu u socdaa ilaa uu wax ku dhaco.',
     'info.laser': 'Laysarku wuxuu bixiyaa shucaac dhuuban oo hal midab ah. Iftiinku si toos ah ayuu u socdaa ilaa uu wax ku dhaco.',
     'info.lamp': 'Laambaddu waxay hal mar dirtaa shucaacyo badan.',
@@ -197,6 +197,11 @@ NO.i18n.add('so', {
     'label.enlarged': 'dhaqdhaqaaqa hawada waa la weyneeyay',
     'prop.temp': 'Heerkulka hawada',
     'info.temp': 'Hawada kulul molecule-yadu way ka dhaqso badan yihiin, sidaas darteed codku wax yar ayuu ka dheereeyaa. 20 °C codku wuxuu socdaa 343 mitir ilbiriqsi kasta.',
+    'settings.title': 'Dejinta',
+    'settings.snap': 'Toosin toos ah',
+    'settings.snapHint': 'Si tartiib ah ayuu waxyaabaha ula siman dhigaa laambadda ama laysarka marka aad si gaabis ah ugu dhowayso. Wax yar sii jiid si aad u sii deyso.',
+    'prop.posX': 'Meel bidix–midig',
+    'prop.posY': 'Meel kor–hoos',
     'ai.close': 'Xir'
   }
 });

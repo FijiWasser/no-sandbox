@@ -102,7 +102,7 @@ NO.i18n.add('en', {
     'try.ripple.3': 'Try Narrow gap. The waves spread out behind the wall!',
 
     'info.title': 'What is happening?',
-    'info.scene.bench': 'Here everything stands on one straight line, like in the school lab. The ruler at the bottom shows centimetres. F shows where a lens gathers the light.',
+    'info.scene.bench': 'Here there is a straight line, the optical axis, and a ruler in cm, like in the school lab. Put things on the line or wherever you like. F shows where lenses and mirrors gather the light.',
     'info.scene.free': 'Here light can go in any direction. Light always goes straight until it hits something.',
     'info.laser': 'A laser shines a thin beam of one colour. The light goes straight until it hits something.',
     'info.lamp': 'A lamp sends out lots of rays at once.',
@@ -197,6 +197,11 @@ NO.i18n.add('en', {
     'label.enlarged': 'air movement is enlarged',
     'prop.temp': 'Air temperature',
     'info.temp': 'In warm air the molecules move faster, so sound travels a little faster. At 20 °C sound travels 343 metres per second.',
+    'settings.title': 'Settings',
+    'settings.snap': 'Autocorrect',
+    'settings.snapHint': 'Gently lines things up with the lamp or laser when you move them slowly close to it. Pull a little more to let go.',
+    'prop.posX': 'Position left–right',
+    'prop.posY': 'Position up–down',
     'ai.close': 'Close'
   }
 });

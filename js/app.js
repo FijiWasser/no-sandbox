@@ -41,8 +41,12 @@
     sel.value = v;
   }
 
+  const snapListeners = [];
   NO.app = {
     store,
+    // "Autocorrect": soft alignment when placing things. On unless switched off.
+    snap() { return store.get('no.snap') !== '0'; },
+    onSnap(fn) { snapListeners.push(fn); },
     setTheme,
     onTheme(fn) { themeListeners.push(fn); },
     // Reads a CSS custom property (used by the canvas labs).
@@ -82,6 +86,19 @@
 
     const themeSel = document.getElementById('themeSelect');
     if (themeSel) themeSel.addEventListener('change', () => setTheme(themeSel.value));
+
+    // settings pop-over
+    const setBtn = document.getElementById('settingsBtn');
+    const pop = document.getElementById('settingsPop');
+    if (setBtn && pop) {
+      const openPop = open => { pop.hidden = !open; setBtn.setAttribute('aria-expanded', String(open)); };
+      setBtn.addEventListener('click', e => { e.stopPropagation(); openPop(pop.hidden); });
+      document.addEventListener('click', e => { if (!pop.hidden && !pop.contains(e.target) && e.target !== setBtn) openPop(false); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') openPop(false); });
+      const snap = document.getElementById('snapToggle');
+      snap.checked = NO.app.snap();
+      snap.addEventListener('change', () => { store.set('no.snap', snap.checked ? '1' : '0'); snapListeners.forEach(fn => fn(snap.checked)); });
+    }
 
     const infoBtn = document.getElementById('infoToggle');
     if (infoBtn) {

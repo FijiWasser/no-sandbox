@@ -8,6 +8,7 @@
   const t = (k, v) => NO.i18n.t(k, v);
 
   const W = 1200, H = 700, AXIS = 350, CM = 10;
+  const TABLE_W = 2000; // the table is 200 cm long (left to right)
   const MAX_DEPTH = 60, MIN_I = 0.015, MAX_RAYS = 5000;
 
   // ---------- vector helpers ----------
@@ -486,6 +487,7 @@
     view.s = s2;
     view.ox = sx - wx * s2;
     view.oy = sy - wy * s2;
+    clampView();
     showZoomSlider();
     requestDraw();
   }
@@ -519,6 +521,12 @@
     zoomInput.addEventListener('change', () => zoomInput.blur());
     zoomSlider.addEventListener('pointerenter', showZoomSlider);
     stage.appendChild(zoomSlider);
+  }
+
+  // Don't let the table slide completely out of view.
+  function clampView() {
+    const m = 60;
+    view.ox = clamp(view.ox, m - TABLE_W * view.s, view.cw - m);
   }
 
   const visRect = () => ({
@@ -561,10 +569,15 @@
     drawBeams(lastTrace.segs);
     drawSpots(lastTrace.spots);
     objs().forEach(drawObject);
-    if (bench()) drawFocalMarks();
+    drawFocalMarks();
     const sel = selected();
-    if (sel && state.showAngles) drawAngles(lastTrace.hits.filter(h => h.o === sel && h.I > 0.2).slice(0, 6));
+    const dragging = drag && drag.mode !== 'pan' && drag.moved;
+    if (sel && state.showAngles && !dragging && sel.type !== 'lens' && sel.type !== 'dlens') {
+      drawAngles(lastTrace.hits.filter(h => h.o === sel && h.I > 0.2).slice(0, 6));
+    }
     if (sel) drawSelection(sel);
+    if (drag && drag.mode === 'move' && drag.lock != null) drawGuide(drag.lock);
+    drawTableEdges();
     if (bench()) drawRuler();
     updateOverlay();
   }
@@ -594,6 +607,33 @@
     }
   }
 
+  function drawGuide(y) {
+    const r = visRect();
+    ctx.save();
+    ctx.strokeStyle = th.accent;
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = 1 / view.s;
+    ctx.setLineDash([4 / view.s, 4 / view.s]);
+    ctx.beginPath(); ctx.moveTo(Math.max(r.x0, 0), y); ctx.lineTo(Math.min(r.x1, TABLE_W), y); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Shade everything outside the 200 cm table.
+  function drawTableEdges() {
+    const r = visRect();
+    ctx.save();
+    ctx.fillStyle = th.outside;
+    ctx.globalAlpha = 0.85;
+    if (r.x0 < 0) ctx.fillRect(r.x0, r.y0, -r.x0, r.y1 - r.y0);
+    if (r.x1 > TABLE_W) ctx.fillRect(TABLE_W, r.y0, r.x1 - TABLE_W, r.y1 - r.y0);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = th.ink;
+    ctx.globalAlpha = 0.4;
+    ctx.lineWidth = 2 / view.s;
+    [0, TABLE_W].forEach(x => { ctx.beginPath(); ctx.moveTo(x, r.y0); ctx.lineTo(x, r.y1); ctx.stroke(); });
+    ctx.restore();
+  }
+
   function drawAxis() {
     const r = visRect();
     ctx.save();
@@ -601,7 +641,7 @@
     ctx.globalAlpha = 0.35;
     ctx.setLineDash([10 / view.s, 8 / view.s]);
     ctx.lineWidth = 1.2 / view.s;
-    ctx.beginPath(); ctx.moveTo(r.x0, AXIS); ctx.lineTo(r.x1, AXIS); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(Math.max(r.x0, 0), AXIS); ctx.lineTo(Math.min(r.x1, TABLE_W), AXIS); ctx.stroke();
     ctx.restore();
   }
 
@@ -624,7 +664,7 @@
     ctx.lineWidth = 1;
     ctx.font = '600 12px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    for (let i = Math.ceil(r.x0 / CM / tick); i * tick * CM <= r.x1; i++) {
+    for (let i = Math.ceil(Math.max(0, r.x0) / CM / tick); i * tick * CM <= Math.min(r.x1, TABLE_W); i++) {
       const x = view.ox + i * tick * CM * view.s;
       const major = i % per === 0;
       ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + (major ? 12 : 6)); ctx.stroke();
@@ -926,9 +966,49 @@
     requestDraw();
   }
 
-  // The table is endless; on the straight-line bench things stay on the optical axis.
+  // Things go exactly where you put them. Only left-right is limited to the 200 cm table.
   function constrain(o) {
-    if (bench()) o.y = AXIS;
+    o.x = clamp(o.x, 0, TABLE_W);
+  }
+
+  // ---------- autocorrect: soft y-alignment, like smart guides in PowerPoint ----------
+  // Only the y coordinate is adjusted. It locks in only when you move slowly close to a
+  // line, and lets go as soon as you pull a little further than the lock distance.
+  const SNAP_ENTER = 5;    // screen px: how close you must be to lock in
+  const SNAP_RELEASE = 14; // screen px: how far you must pull to break free
+  const SNAP_SLOW = 0.35;  // screen px per ms: only lock in when moving slower than this
+  const isSource = o => o.type === 'laser' || o.type === 'lamp';
+  const horizontal = o => Math.abs(Math.sin(rad(o.angle))) < 0.17; // within ~10° of left/right
+  function snapTargets(o) {
+    const list = [];
+    if (bench()) list.push(AXIS);
+    objs().forEach(src => {
+      if (src === o) return;
+      if (isSource(src) && horizontal(src) && dot(sub(V(o.x, o.y), V(src.x, src.y)), dirOf(src.angle)) > 0) list.push(src.y);
+      // dragging a light: line it up with things in front of it
+      if (isSource(o) && horizontal(o) && !isSource(src) && dot(sub(V(src.x, src.y), V(o.x, o.y)), dirOf(o.angle)) > 0) list.push(src.y);
+    });
+    return list;
+  }
+  function softSnapY(d, rawY, time) {
+    const sy = rawY * view.s;
+    if (d.lastT != null) {
+      const v = Math.abs(sy - d.lastY) / Math.max(1, time - d.lastT);
+      d.vy = d.vy == null ? v : d.vy * 0.6 + v * 0.4;
+    }
+    d.lastT = time; d.lastY = sy;
+    if (!NO.app.snap()) { d.lock = null; return rawY; }
+    if (d.lock != null) {
+      if (Math.abs(rawY - d.lock) * view.s <= SNAP_RELEASE) return d.lock;
+      d.lock = null; // pulled hard enough: free again
+    }
+    let best = null;
+    snapTargets(d.o).forEach(tY => {
+      const dist = Math.abs(rawY - tY) * view.s;
+      if (dist < SNAP_ENTER && (!best || dist < best.dist)) best = { tY, dist };
+    });
+    if (best && (d.vy == null || d.vy < SNAP_SLOW)) { d.lock = best.tY; return best.tY; }
+    return rawY;
   }
 
   // Make the selected thing bigger or smaller. Returns false if it has no size.
@@ -1012,7 +1092,7 @@
         if (!drag.moved) return;
         const o = drag.o;
         o.x = q.x + drag.dx;
-        o.y = q.y + drag.dy;
+        o.y = softSnapY(drag, q.y + drag.dy, e.timeStamp);
         constrain(o);
         canvas.style.cursor = 'grabbing';
         trashEl.classList.add('show');
@@ -1020,6 +1100,7 @@
       } else if (drag.mode === 'pan') {
         view.ox = drag.ox + sp.x - drag.sp.x;
         view.oy = drag.oy + sp.y - drag.sp.y;
+        clampView();
         canvas.style.cursor = 'grabbing';
       } else {
         const o = drag.o;
@@ -1115,7 +1196,7 @@
     const copy = JSON.parse(JSON.stringify(o));
     delete copy.id; delete copy.type; delete copy.x; delete copy.y; delete copy.angle;
     const off = 30 / Math.min(1, view.s);
-    return addObj(o.type, o.x + off, o.y + (bench() ? 0 : off), o.angle, copy);
+    return addObj(o.type, o.x + off, o.y + off, o.angle, copy);
   }
   function removeObj(id) {
     state[state.mode] = objs().filter(o => o.id !== id);
@@ -1449,7 +1530,8 @@
 
     // The few settings everyone needs come first; the rest hide under "More settings".
     const basic = [], more = [];
-    if (bench()) basic.push(rangeField(o, 'x', 'prop.position', Math.min(-50, Math.floor(o.x / CM) - 50), Math.max(250, Math.ceil(o.x / CM) + 50), 0.5, cmShow, cmSet, ' cm'));
+    basic.push(rangeField(o, 'x', 'prop.posX', 0, TABLE_W / CM, 0.5, cmShow, cmSet, ' cm'));
+    basic.push(rangeField(o, 'y', 'prop.posY', Math.min(-20, Math.floor(o.y / CM) - 40), Math.max(90, Math.ceil(o.y / CM) + 40), 0.5, cmShow, cmSet, ' cm'));
     basic.push(rangeField(o, 'angle', 'prop.angle', 0, 359, 1, v => v, v => v, '°'));
 
     switch (o.type) {
@@ -1531,11 +1613,13 @@
   NO.lab = {
     id: 'light',
     _trace: () => trace(objs()), // for testing the physics
+    _view: () => Object.assign({}, view), // for testing interaction
     describe() {
       const tr = trace(objs());
       return {
         lab: 'Light lab (Ljuslabbet)',
-        mode: state.mode === 'bench' ? 'optical bench: everything sits on the optical axis at y = 35 cm and can only move along x' : 'free table: objects can be anywhere',
+        mode: state.mode === 'bench' ? 'straight line: an optical axis at y = 35 cm with a ruler; objects can be placed anywhere' : 'free table: objects can be anywhere',
+        table: 'the table is 200 cm long: x must be between 0 and 200 cm',
         coordinates: 'x and y in cm from the top-left corner of a 120 x 70 cm table, y grows downward. angle in degrees, counter-clockwise, 0 = pointing right, 90 = up. For mirrors, lenses, filters and screens the angle is the direction of the surface normal (0 means the surface stands vertically).',
         object_types: {
           laser: 'one narrow beam; color: red, yellow, green, blue, violet, white',
@@ -1559,8 +1643,8 @@
           type: 'object',
           properties: {
             type: { type: 'string', enum: TYPES },
-            x: { type: 'number', description: 'cm from the left (0-120)' },
-            y: { type: 'number', description: 'cm from the top (0-70). Ignored on the optical bench.' },
+            x: { type: 'number', description: 'cm from the left (0-200)' },
+            y: { type: 'number', description: 'cm from the top. The optical axis on the straight-line mode is at 35.' },
             angle: { type: 'number', description: 'degrees' },
             props: { type: 'object', description: 'Optional type-specific properties, e.g. {"color":"green"} or {"focal":10}' }
           },
