@@ -271,6 +271,8 @@ NO.i18n.add('tr', {
     'preset.doppler': 'Doppler',
     'sinfo.speed': 'Hoparlör hareket ederse dalgalar önünde sıklaşır, arkasında seyrekleşir. Bu yüzden sana yaklaşırken daha ince, uzaklaşırken daha kalın duyulur. Buna Doppler etkisi denir. Sesten hızlı (343 m/s) giderse ses patlaması olur.',
     'prop.speed': 'Hız',
+    'mat.quartz': 'Kuvars camı',
+    'mat.flint': 'Flint camı',
     'ai.close': 'Kapat'
   }
 });

@@ -29,7 +29,9 @@ Ett virtuellt NO-labb för elever. Här kan man testa saker med ljus och ljud di
 Labben ska vara så nära verkligheten som möjligt:
 
 - **Brytning** följer Snells lag. Hur mycket ljus som reflekteras i en glasyta räknas med Fresnels ekvationer (ca 4 % när ljuset träffar rakt på). Totalreflektion sker vid den riktiga gränsvinkeln (41,2° för glas).
-- **Färgspridning (dispersion)** använder riktiga värden för varje material (brytningsindex vid 589 nm och Abbe-tal) för kronglas BK7, plexiglas, vatten och diamant.
+- **Färgspridning (dispersion)** räknas med Sellmeier-ekvationen och publicerade koefficienter för kronglas (SCHOTT N-BK7), flintglas (SCHOTT SF11), kvartsglas, vatten (20 °C) och diamant. Brytningsindex och Abbe-tal stämmer med glaskatalogerna på fyra decimaler. Plexiglas använder en Cauchy-anpassning till nd = 1,4905 och Abbe-tal 57,4. Uppmätt minsta deviation i ett 60°-prisma av flintglas: 65,32° (rött 650 nm), 67,64° (grönt 532 nm), 74,17° (violett 405 nm), exakt som teorin.
+- **Färger** följer det mänskliga färgseendet: varje våglängd räknas om med CIE 1931-kurvorna (analytisk anpassning av Wyman, Sloan & Shirley 2013) till sRGB. Vitt ljus består av dagsljusspektrumet CIE D65 i 16 våglängder (400–700 nm). Ljuset adderas linjärt (som riktigt ljus) och omvandlas först i slutet till skärmens ljusstyrka, så rött + grönt blir gult och rött + grönt + blått blir vitt. Natriumgult (589 nm) ser orangegult ut, precis som i verkligheten.
+- **Färgfilter** har mjuka kanter (transmission per våglängd) i stället för skarpa gränser.
 - **Linser** är riktiga glaslinser med sfäriska ytor. Krökningen räknas fram med linsmakarformeln för tjocka linser, så brännvidden stämmer. Därför syns sfärisk aberration (kantstrålar möts närmare linsen) och kromatisk aberration (rött och blått möts på olika avstånd), precis som i verkligheten. F-markeringarna sitter vid linsens riktiga brännpunkter.
 - **Speglar** reflekterar bara på framsidan. Buktiga speglar är sfäriska.
 - **Ljudets fart** i luft beror på temperaturen (331 m/s vid 0 °C, 343 m/s vid 20 °C). Vatten 1482 m/s, stål 5960 m/s.

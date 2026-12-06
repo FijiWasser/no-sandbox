@@ -271,6 +271,8 @@ NO.i18n.add('es', {
     'preset.doppler': 'Doppler',
     'sinfo.speed': 'Si el altavoz se mueve, las ondas se juntan delante y se separan detrás. Por eso suena más agudo cuando se acerca y más grave cuando se aleja. Es el efecto Doppler. Más rápido que el sonido (343 m/s) se produce un estampido sónico.',
     'prop.speed': 'Velocidad',
+    'mat.quartz': 'Vidrio de cuarzo',
+    'mat.flint': 'Vidrio flint',
     'ai.close': 'Cerrar'
   }
 });

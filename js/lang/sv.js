@@ -271,6 +271,8 @@ NO.i18n.add('sv', {
     'preset.doppler': 'Doppler',
     'sinfo.speed': 'Om högtalaren rör sig blir vågorna tätare framför den och glesare bakom. Då låter det ljusare när den kommer mot dig och mörkare när den åker bort. Det kallas dopplereffekt. Snabbare än ljudet (343 m/s) blir det en ljudbang.',
     'prop.speed': 'Fart',
+    'mat.quartz': 'Kvartsglas',
+    'mat.flint': 'Flintglas',
     'ai.close': 'Stäng'
   }
 });

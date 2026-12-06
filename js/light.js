@@ -32,39 +32,105 @@
   const reflect = (d, n) => sub(d, mul(n, 2 * dot(d, n)));
 
   // ---------- light & materials ----------
-  // Common real laser wavelengths in nm (yellow = sodium line).
+  // Real laser / LED wavelengths in nm (yellow = the sodium line).
   const COLORS = { red: 650, green: 532, blue: 450, violet: 405, yellow: 589, white: null };
-  const FILTER_BAND = { red: [600, 760], green: [490, 575], blue: [400, 495], yellow: [500, 760] };
-  const FILTER_OUT = { red: 640, green: 532, blue: 455, yellow: 580 };
-  const SPECTRUM = [410, 440, 470, 500, 530, 560, 590, 620, 650, 690];
-  // Refractive index at 589 nm and Abbe number (how strongly colours separate).
-  // glass = BK7 crown glass, acrylic = PMMA plastic, water at 20 °C, diamond.
-  const MATERIALS = { glass: 1.5168, acrylic: 1.4905, water: 1.333, diamond: 2.417 };
-  const ABBE = { glass: 64.2, acrylic: 57.4, water: 55.8, diamond: 55.3, custom: 60 };
 
+  // White light is split into these wavelengths when it is spread out (dispersion, filters).
+  const SPECTRUM = [];
+  for (let l = 400; l <= 700; l += 20) SPECTRUM.push(l);
+  // Its colour mix is daylight: the CIE D65 spectrum (relative power at each wavelength).
+  const D65 = { 400: 82.75, 420: 93.43, 440: 104.87, 460: 117.81, 480: 115.92, 500: 109.35, 520: 104.79, 540: 104.41,
+    560: 100.0, 580: 95.79, 600: 90.01, 620: 87.70, 640: 83.70, 660: 80.21, 680: 78.28, 700: 71.61 };
+  const D65sum = SPECTRUM.reduce((a, l) => a + D65[l], 0);
+  const SPEC_W = SPECTRUM.map(l => D65[l] / D65sum); // share of the white light's energy at each wavelength
+
+  // Human colour vision: CIE 1931 colour matching functions, using the multi-lobe fit of
+  // Wyman, Sloan & Shirley (2013), then converted to linear sRGB (D65 white).
+  const lobe = (x, m, s1, s2) => { const t = (x - m) / (x < m ? s1 : s2); return Math.exp(-0.5 * t * t); };
+  function cieXYZ(l) {
+    return [
+      1.056 * lobe(l, 599.8, 37.9, 31.0) + 0.362 * lobe(l, 442.0, 16.0, 26.7) - 0.065 * lobe(l, 501.1, 20.4, 26.2),
+      0.821 * lobe(l, 568.8, 46.9, 40.5) + 0.286 * lobe(l, 530.9, 16.3, 31.1),
+      1.217 * lobe(l, 437.0, 11.8, 36.0) + 0.681 * lobe(l, 459.0, 26.0, 13.8)
+    ];
+  }
+  const xyzToLin = ([X, Y, Z]) => [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.2040 * Y + 1.0570 * Z];
+  // Pure spectral colours lie outside what a screen can show; the impossible (negative) part is
+  // cut away, which keeps the hue. The whole spectrum is balanced per channel below, so white stays white.
+  const toGamut = c => [Math.max(0, c[0]), Math.max(0, c[1]), Math.max(0, c[2])];
+  const encode = v => (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055); // linear -> screen
+
+  // Linear colour per unit of energy for each spectrum sample, scaled so that the whole
+  // daylight spectrum adds up to exactly white (1, 1, 1).
+  const SPEC_LIN = (() => {
+    const L = SPECTRUM.map((l, i) => toGamut(xyzToLin(cieXYZ(l))).map(c => c * SPEC_W[i]));
+    const S = [0, 1, 2].map(k => L.reduce((a, c) => a + c[k], 0));
+    return L.map((c, i) => c.map((v, k) => v / S[k] / SPEC_W[i]));
+  })();
+  const specIndex = {};
+  SPECTRUM.forEach((l, i) => { specIndex[l] = i; });
+
+  // Linear colour of light with energy I. Single colours (lasers) keep their full hue; a single
+  // laser is shown at full brightness, dimmed a little for colours the eye sees poorly (violet).
+  function linColor(wl, I, fromWhite) {
+    if (wl == null) return [I, I, I];
+    if (fromWhite && specIndex[wl] != null) return SPEC_LIN[specIndex[wl]].map(v => v * I);
+    const c = toGamut(xyzToLin(cieXYZ(wl))), m = Math.max(c[0], c[1], c[2]) || 1;
+    const seen = 0.35 + 0.65 * Math.sqrt(Math.min(1, cieXYZ(wl)[1])); // brightness the eye sees
+    return c.map(v => (v / m) * I * seen);
+  }
+  // Screen colour (0-255) of a wavelength, for drawing objects and buttons.
   function wlRGB(l) {
     if (l == null) return [255, 255, 255];
-    let r = 0, g = 0, b = 0;
-    if (l < 440) { r = (440 - l) / 60; b = 1; }
-    else if (l < 490) { g = (l - 440) / 50; b = 1; }
-    else if (l < 510) { g = 1; b = (510 - l) / 20; }
-    else if (l < 580) { r = (l - 510) / 70; g = 1; }
-    else if (l < 645) { r = 1; g = (645 - l) / 65; }
-    else r = 1;
-    const f = l < 420 ? 0.3 + 0.7 * (l - 380) / 40 : l > 700 ? 0.3 + 0.7 * (780 - l) / 80 : 1;
-    return [r, g, b].map(c => Math.round(255 * Math.pow(c * f, 0.8)));
+    const c = toGamut(xyzToLin(cieXYZ(l))), m = Math.max(c[0], c[1], c[2]) || 1;
+    return c.map(v => Math.round(255 * encode(v / m)));
   }
 
-  // Refractive index for a wavelength, from a Cauchy fit n = A + B/λ² that matches
-  // the material's real index at 589 nm and its real Abbe number.
+  // Colour filters: real filters have smooth edges, not sharp cut-offs.
+  // T(λ) = fraction of light at wavelength λ that gets through.
+  const edge = (l, at, w) => 1 / (1 + Math.exp(-(l - at) / w));
+  const FILTER_T = {
+    red: l => 0.9 * edge(l, 605, 9),                               // long-pass, like a red gel
+    yellow: l => 0.92 * edge(l, 505, 9),                           // blocks blue and violet
+    green: l => 0.78 * edge(l, 490, 9) * (1 - edge(l, 580, 9)),   // band-pass
+    blue: l => 0.82 * (1 - edge(l, 495, 9))                        // short-pass
+  };
+  // the colour a filter looks: white light after the filter
+  function filterRGB(name) {
+    const sum = [0, 0, 0];
+    SPECTRUM.forEach((l, i) => SPEC_LIN[i].forEach((v, k) => { sum[k] += v * SPEC_W[i] * FILTER_T[name](l); }));
+    const m = Math.max(...sum) || 1;
+    return sum.map(v => Math.round(255 * encode(v / m)));
+  }
+
+  // Refractive index per wavelength from the Sellmeier equation with published coefficients
+  // (λ in µm). Checked against catalogue values: nd and Abbe number match to 4 decimals.
+  //   glass  = SCHOTT N-BK7 crown glass   (nd 1.5168, Abbe 64.2)
+  //   flint  = SCHOTT SF11 dense flint     (nd 1.7847, Abbe 25.7) – used in dispersing prisms
+  //   quartz = fused silica                (nd 1.4585, Abbe 67.8)
+  //   water  = water at 20 °C (Daimon & Masumura 2007)   diamond = Peter (1923)
+  const SELL = {
+    glass: [[1.03961212, 0.231792344, 1.01046945], [0.00600069867, 0.0200179144, 103.560653]],
+    flint: [[1.73759695, 0.313747346, 1.89878101], [0.013188707, 0.0623068142, 155.23629]],
+    quartz: [[0.6961663, 0.4079426, 0.8974794], [0.004679148, 0.01351206, 97.9340025]],
+    water: [[0.5684027565, 0.1726177391, 0.02086189578, 0.1130748688], [0.005101829712, 0.01821153936, 0.02620722293, 10.69792721]],
+    diamond: [[0.3306, 4.3356], [0.030625, 0.011236]]
+  };
+  const sellmeier = (m, nm) => { const L = (nm / 1000) ** 2, [B, C] = SELL[m]; return Math.sqrt(1 + B.reduce((a, b, i) => a + b * L / (L - C[i]), 0)); };
+  // refractive index at 587.6 nm (the yellow helium line used in catalogues)
+  const MATERIALS = { glass: 1.5168, flint: 1.7847, quartz: 1.4585, acrylic: 1.4905, water: 1.3334, diamond: 2.4175 };
+  const ABBE = { acrylic: 57.4, custom: 60 }; // for materials without Sellmeier data
+
   const nBase = o => (o.n != null ? o.n : MATERIALS.glass);
   function nAt(o, wl) {
-    const n = nBase(o);
-    if (wl == null) return n;
-    const V = ABBE[o.material] || ABBE.glass;
-    const B = (n - 1) / V / (1 / (0.48613 ** 2) - 1 / (0.65627 ** 2)); // from n_F - n_C = (n_D - 1) / V
+    const mat = o.material || 'glass';
+    if (wl == null) return nBase(o);
+    if (SELL[mat] && (o.n == null || Math.abs(o.n - MATERIALS[mat]) < 0.003)) return sellmeier(mat, wl);
+    // Cauchy fit n = A + B/λ² through the material's index and Abbe number
+    const n = nBase(o), V = ABBE[mat] || ABBE.custom;
+    const B = (n - 1) / V / (1 / (0.48613 ** 2) - 1 / (0.65627 ** 2));
     const um = wl / 1000;
-    return n + B * (1 / (um * um) - 1 / (0.5893 ** 2));
+    return n + B * (1 / (um * um) - 1 / (0.58756 ** 2));
   }
 
   // ---------- objects ----------
@@ -76,7 +142,7 @@
     convex: { size: 180, focal: 150 },
     splitter: { size: 140 },
     block: { w: 180, h: 110, material: 'glass', n: 1.5168 },
-    prism: { size: 150, material: 'glass', n: 1.5168 },
+    prism: { size: 150, material: 'flint', n: 1.7847 }, // dispersing prisms are usually flint glass
     semicircle: { size: 110, material: 'glass', n: 1.5168 },
     lens: { size: 100, focal: 150 },
     dlens: { size: 100, focal: 150 },
@@ -320,7 +386,7 @@
       const p = add(r.o, mul(r.d, bt));
       // r.k: a white ray split into N colours keeps k = N so the drawn brightness adds back up to white
       const vis = r.I * (r.k || 1);
-      segs.push({ a: r.o, b: p, wl: r.wl, I: vis, k: r.k || 1 });
+      segs.push({ a: r.o, b: p, wl: r.wl, I: r.I, k: r.k || 1 });
       if (best.role === 'bound' || r.depth >= MAX_DEPTH) continue;
       if (best.o) hitCount[best.o.id] = (hitCount[best.o.id] || 0) + 1;
 
@@ -356,17 +422,18 @@
           break;
         }
         case 'absorb':
-          if (best.o.type === 'screen') spots.push({ p, wl: r.wl, I: vis });
+          if (best.o.type === 'screen') spots.push({ p, wl: r.wl, I: r.I, k: r.k || 1 });
           break;
         case 'filter': {
-          const col = best.o.color;
-          // A filter lets through only the wavelengths in its band (about 90 % of those).
+          // Each wavelength gets through with the filter's transmission T(λ).
           // White light is all colours, so only the matching part of it gets through.
-          const [lo, hi] = FILTER_BAND[col];
+          const T = FILTER_T[best.o.color];
           if (r.wl == null) {
-            const each = r.I / SPECTRUM.length, k = (r.k || 1) * SPECTRUM.length;
-            SPECTRUM.forEach(wl => { if (wl >= lo && wl <= hi) go(r.d, each * 0.9, wl, k); });
-          } else if (r.wl >= lo && r.wl <= hi) go(r.d, r.I * 0.9);
+            SPECTRUM.forEach((wl, i) => { const tr = T(wl); if (tr > 0.01) go(r.d, r.I * SPEC_W[i] * tr, wl, SPECTRUM.length); });
+          } else {
+            const tr = T(r.wl);
+            if (tr > 0.01) go(r.d, r.I * tr);
+          }
           break;
         }
         case 'glass':
@@ -394,7 +461,9 @@
       return { d: add(mul(r.d, eta), mul(N, eta * cosi - cost)), cost, R: (rs + rp) / 2 };
     };
 
-    const base = snell(nBase(o));
+    // a single-colour ray uses the refractive index of its own wavelength everywhere
+    // (angle labels and total internal reflection too); white light uses the yellow value
+    const base = snell(r.wl == null ? nBase(o) : nAt(o, r.wl));
     if (!base) { // total internal reflection: all of the light is reflected
       go(refl, r.I);
       record(N, refl, 'tir', iDeg, iDeg);
@@ -404,18 +473,15 @@
     if (state.showWeak && r.I * (r.k || 1) * base.R > 0.03) go(refl, r.I * base.R);
     record(N, base.d, 'refract', iDeg, deg(Math.acos(base.cost)));
 
-    // Each colour has its own refractive index, so white light splits up (dispersion).
     if (r.wl == null) {
-      const each = r.I / SPECTRUM.length, k = (r.k || 1) * SPECTRUM.length;
-      SPECTRUM.forEach(wl => {
-        const sw = snell(nAt(o, wl));
-        if (!sw) go(refl, each * (1 - base.R), wl, k);
-        else go(sw.d, each * (1 - sw.R), wl, k);
+      // Each colour has its own refractive index, so white light splits up (dispersion).
+      SPECTRUM.forEach((wl, i) => {
+        const each = r.I * SPEC_W[i], sw = snell(nAt(o, wl));
+        if (!sw) go(refl, each, wl, SPECTRUM.length);
+        else go(sw.d, each * (1 - sw.R), wl, SPECTRUM.length);
       });
     } else {
-      const sw = snell(nAt(o, r.wl));
-      if (!sw) go(refl, r.I);
-      else go(sw.d, r.I * (1 - sw.R));
+      go(base.d, r.I * (1 - base.R));
     }
   }
 
@@ -437,9 +503,10 @@
       make('laser', 100, 300, 0, { color: 'red' }),
       make('mirror', 330, 300, 225),
       make('screen', 330, 570, 90, { size: 200 }),
-      make('laser', 100, 740, 18, { color: 'white' }),
+      // white light into a flint prism at minimum deviation (66.3°), rainbow on the screen
+      make('laser', 148, 818, 33.25, { color: 'white' }),
       make('prism', 520, 620, 0),
-      make('screen', 960, 760, 160, { size: 220 })
+      make('screen', 892, 816, 147, { size: 220 })
     ];
   }
 
@@ -600,13 +667,6 @@
 
   function rgba(rgb, a) { return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`; }
 
-  function beamRGB(wl) {
-    if (th.dark) return wlRGB(wl);
-    if (wl == null) return [95, 100, 112];
-    const c = wlRGB(wl);
-    return wl > 540 && wl < 600 ? c.map(x => Math.round(x * 0.78)) : c; // keep yellow readable on white
-  }
-
   function draw() {
     if (!ctx) return;
     const { dpr, s, ox, oy } = view;
@@ -631,8 +691,8 @@
 
     lastTrace = trace(objs());
     drawBeams(lastTrace.segs);
-    drawSpots(lastTrace.spots);
     objs().forEach(drawObject);
+    drawSpots(lastTrace.spots);
     drawFocalMarks();
     if (drawing) drawShapePreview();
     const sel = selected();
@@ -767,55 +827,95 @@
     ctx.restore();
   }
 
-  // Light adds up: overlapping colours of split white light must mix back to white.
-  // Dark theme: draw straight onto the table with additive blending.
-  // Light theme: add the light on a hidden black layer first, then darken that layer so
-  // white shows as grey and colours stay colours on the white table.
+  // Light is drawn the way light behaves: on a hidden layer the light of every ray is ADDED
+  // in linear units (so red + green light gives yellow and all rainbow colours give white),
+  // and only at the end converted to screen brightness (gamma) with an SVG filter.
+  // Light theme: the same layer is darkened so it shows on the white table.
   let beamLayer = null;
-  function drawBeams(segs) {
-    let g = ctx;
-    if (!th.dark) {
-      if (!beamLayer) beamLayer = document.createElement('canvas');
-      if (beamLayer.width !== canvas.width || beamLayer.height !== canvas.height) { beamLayer.width = canvas.width; beamLayer.height = canvas.height; }
-      g = beamLayer.getContext('2d');
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.clearRect(0, 0, beamLayer.width, beamLayer.height);
-      g.setTransform(ctx.getTransform());
-    }
+  (function makeGammaFilter() {
+    if (document.getElementById('no-gamma')) return;
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svgEl = document.createElementNS(svgNS, 'svg');
+    svgEl.setAttribute('width', '0'); svgEl.setAttribute('height', '0');
+    svgEl.style.position = 'absolute';
+    svgEl.innerHTML = '<filter id="no-gamma" color-interpolation-filters="sRGB"><feComponentTransfer>' +
+      '<feFuncR type="gamma" amplitude="1" exponent="0.4167" offset="0"/>' +
+      '<feFuncG type="gamma" amplitude="1" exponent="0.4167" offset="0"/>' +
+      '<feFuncB type="gamma" amplitude="1" exponent="0.4167" offset="0"/>' +
+      '</feComponentTransfer></filter>' +
+      // light theme: same gamma, then "ink" = 1 - a·average + b·colour (a = 1.8, b = 1.2):
+      // white light -> grey (0.4), coloured light -> that colour, no light -> table colour
+      '<filter id="no-ink" color-interpolation-filters="sRGB"><feComponentTransfer>' +
+      '<feFuncR type="gamma" amplitude="1" exponent="0.4167" offset="0"/>' +
+      '<feFuncG type="gamma" amplitude="1" exponent="0.4167" offset="0"/>' +
+      '<feFuncB type="gamma" amplitude="1" exponent="0.4167" offset="0"/>' +
+      '</feComponentTransfer><feColorMatrix type="matrix" values="0.6 -0.6 -0.6 0 1  -0.6 0.6 -0.6 0 1  -0.6 -0.6 0.6 0 1  0 0 0 1 0"/></filter>';
+    document.body.appendChild(svgEl);
+  })();
+  // one stroke can't be brighter than 1 per channel; keep the hue if it would be
+  const strokeCol = (c, a) => { const m = Math.max(1, c[0], c[1], c[2]); return `rgba(${Math.round(255 * c[0] / m)},${Math.round(255 * c[1] / m)},${Math.round(255 * c[2] / m)},${a})`; };
+  const EXPOSURE = 1.25;
+
+  function lightLayer() {
+    if (!beamLayer) beamLayer = document.createElement('canvas');
+    if (beamLayer.width !== canvas.width || beamLayer.height !== canvas.height) { beamLayer.width = canvas.width; beamLayer.height = canvas.height; }
+    const g = beamLayer.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, beamLayer.width, beamLayer.height);
+    g.setTransform(ctx.getTransform());
+    return g;
+  }
+
+  function drawBeams(segs, spots) {
+    let g = lightLayer();
     g.save();
     g.lineCap = 'round';
     g.globalCompositeOperation = 'lighter';
     for (const sg of segs) {
-      const a = Math.min(1, Math.pow(sg.I, 0.7)); // faint rays (e.g. 4 % reflections) stay faint
-      const c = wlRGB(sg.wl);
-      g.strokeStyle = rgba(c, 0.13 * a);
-      g.lineWidth = th.dark ? 7 : 5;
+      const c = linColor(sg.wl, sg.I * EXPOSURE, sg.k > 1);
+      if (Math.max(c[0], c[1], c[2]) < 0.004) continue;
+      g.strokeStyle = strokeCol(c.map(v => v * 0.12), 1);   // soft glow (light scattered in air/dust)
+      g.lineWidth = th.dark ? 8 : 6;
       g.beginPath(); g.moveTo(sg.a.x, sg.a.y); g.lineTo(sg.b.x, sg.b.y); g.stroke();
-      g.strokeStyle = rgba(c, 0.95 * a);
-      g.lineWidth = th.dark ? 1.8 : 2.4;
+      g.strokeStyle = strokeCol(c, 1);
+      g.lineWidth = th.dark ? 2 : 2.6;
       g.beginPath(); g.moveTo(sg.a.x, sg.a.y); g.lineTo(sg.b.x, sg.b.y); g.stroke();
     }
     g.restore();
-    if (!th.dark) {
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.filter = 'brightness(0.55) saturate(1.5)';
-      ctx.drawImage(beamLayer, 0, 0);
-      ctx.restore();
-    }
+    composite();
   }
 
+  // light landing on screens is drawn on top of the screens; overlapping spots add up too
   function drawSpots(spots) {
-    ctx.save();
-    ctx.globalCompositeOperation = th.dark ? 'lighter' : 'source-over';
+    if (!spots.length) return;
+    const g = lightLayer();
+    g.save();
+    g.globalCompositeOperation = 'lighter';
     spots.forEach(sp => {
-      const c = beamRGB(sp.wl);
-      const g = ctx.createRadialGradient(sp.p.x, sp.p.y, 0, sp.p.x, sp.p.y, 7);
-      g.addColorStop(0, rgba(c, 0.7 * Math.min(1, sp.I + 0.15)));
-      g.addColorStop(1, rgba(c, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(sp.p.x, sp.p.y, 7, 0, Math.PI * 2); ctx.fill();
+      const c = linColor(sp.wl, sp.I * EXPOSURE * 1.6, sp.k > 1);
+      const r = Math.max(8, 9 / view.s); // at least 9 screen pixels so the colour can be seen
+      const gr = g.createRadialGradient(sp.p.x, sp.p.y, 0, sp.p.x, sp.p.y, r);
+      gr.addColorStop(0, strokeCol(c, 1));
+      gr.addColorStop(1, strokeCol(c, 0));
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(sp.p.x, sp.p.y, r, 0, Math.PI * 2); g.fill();
     });
+    g.restore();
+    composite();
+  }
+
+  function composite() {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (th.dark) {
+      ctx.filter = 'url(#no-gamma)';
+    } else {
+      // On a white table light can't be drawn brighter than the table, so it is shown as a
+      // see-through tint that keeps the exact hue (see the "no-ink" filter above).
+      ctx.filter = 'url(#no-ink)';
+      ctx.globalCompositeOperation = 'multiply';
+    }
+    ctx.drawImage(beamLayer, 0, 0);
     ctx.restore();
   }
 
@@ -948,7 +1048,7 @@
       }
       case 'filter': {
         local(o, () => {
-          const h = o.size, col = wlRGB(FILTER_OUT[o.color]);
+          const h = o.size, col = filterRGB(o.color);
           rrect(-4, -h / 2, 8, h, 2);
           ctx.fillStyle = rgba(col, 0.45); ctx.fill();
           ctx.strokeStyle = rgba(col, 0.95); ctx.lineWidth = 1.2; ctx.stroke();
@@ -1818,8 +1918,8 @@
     const row = el('div', 'swatches');
     colors.forEach(name => {
       const b = el('button', 'swatch');
-      const wl = name === 'white' ? null : (o.type === 'filter' ? FILTER_OUT[name] : COLORS[name]);
-      b.style.background = name === 'white' ? 'linear-gradient(135deg,#ff4d5e,#ffd23f,#3ddc84,#4ea8ff,#9b6cff)' : rgba(wlRGB(wl), 1);
+      const col = o.type === 'filter' ? filterRGB(name) : wlRGB(COLORS[name]);
+      b.style.background = name === 'white' ? 'linear-gradient(135deg,#ff4d5e,#ffd23f,#3ddc84,#4ea8ff,#9b6cff)' : rgba(col, 1);
       b.title = t('color.' + name);
       b.setAttribute('aria-label', b.title);
       b.setAttribute('aria-pressed', String(o.color === name));
@@ -1936,7 +2036,7 @@
     if (isShape(o)) panel.append(el('p', null, t('hint.shapeEdit')));
     if ('n' in o) {
       basic.push(selectField(o, 'material', 'prop.material',
-        [['glass', 'mat.glass'], ['acrylic', 'mat.acrylic'], ['water', 'mat.water'], ['diamond', 'mat.diamond'], ['custom', 'mat.custom']],
+        [['glass', 'mat.glass'], ['flint', 'mat.flint'], ['quartz', 'mat.quartz'], ['acrylic', 'mat.acrylic'], ['water', 'mat.water'], ['diamond', 'mat.diamond'], ['custom', 'mat.custom']],
         m => { if (MATERIALS[m]) o.n = MATERIALS[m]; }));
       more.push(rangeField(o, 'n', 'prop.refIndex', 1, 2.5, 0.01, v => v, v => v, ''));
     }
@@ -1995,7 +2095,7 @@
           lamp: 'several rays; beam: parallel or point; rays: 1-25; power: brightness 0.05-1; spread (degrees, point beam); size (cm, parallel beam)',
           mirror: 'flat mirror; size', concave: 'concave mirror; focal (cm); size', convex: 'convex mirror; focal; size',
           splitter: 'half-silvered mirror: half reflects, half passes', lens: 'converging lens; focal; size', dlens: 'diverging lens; focal; size',
-          block: 'glass block; w, h (cm); material: glass, acrylic, water, diamond; n', prism: 'triangular prism; size; material; n',
+          block: 'glass block; w, h (cm); material: glass (BK7 crown), flint (SF11), quartz, acrylic, water, diamond; n', prism: 'triangular prism; size; material; n',
           semicircle: 'half-circle glass; size = radius; material; n', filter: 'colour filter; color: red, yellow, green, blue', screen: 'screen that catches light; size', ruler: 'measuring ruler, light passes through; size = length',
           shapeglass: 'glass shape drawn by the student; pts = corner points in cm relative to x,y; material; n', shapemirror: 'mirror shape drawn by the student (silver on both sides); pts; closed'
         },

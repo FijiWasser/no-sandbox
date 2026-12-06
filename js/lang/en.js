@@ -271,6 +271,8 @@ NO.i18n.add('en', {
     'preset.doppler': 'Doppler',
     'sinfo.speed': 'If the speaker moves, the waves get closer together in front of it and further apart behind it. Then it sounds higher when it comes towards you and lower when it goes away. This is called the Doppler effect. Faster than sound (343 m/s) you get a sonic boom.',
     'prop.speed': 'Speed',
+    'mat.quartz': 'Quartz glass',
+    'mat.flint': 'Flint glass',
     'ai.close': 'Close'
   }
 });
