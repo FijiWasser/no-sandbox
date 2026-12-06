@@ -200,12 +200,13 @@ NO.i18n.add('en', {
     'settings.title': 'Settings',
     'settings.snap': 'Autocorrect',
     'settings.snapHint': 'Gently lines things up with the lamp or laser when you move them slowly close to it. Pull a little more to let go.',
-    'prop.posX': 'Position left–right',
-    'prop.posY': 'Position up–down',
+    'prop.posX': 'X coordinate',
+    'prop.posY': 'Y coordinate',
     'topic.light.text': 'Shine lasers, bounce light off mirrors, bend it with lenses and make a rainbow with a prism.',
     'topic.sound.text': 'See how the air moves when there is sound, hear the tone and watch waves bounce and meet.',
     'opt.weak': 'Show weak reflections',
     'label.pressure': 'Air pressure',
+    'prop.power': 'Brightness',
     'ai.close': 'Close'
   }
 });

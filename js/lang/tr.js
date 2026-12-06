@@ -200,12 +200,13 @@ NO.i18n.add('tr', {
     'settings.title': 'Ayarlar',
     'settings.snap': 'Otomatik hizalama',
     'settings.snapHint': 'Bir şeyi lambaya ya da lazere yakın yavaşça taşıdığında onu hafifçe aynı hizaya getirir. Bırakmak için biraz daha çek.',
-    'prop.posX': 'Konum sol–sağ',
-    'prop.posY': 'Konum yukarı–aşağı',
+    'prop.posX': 'X koordinatı',
+    'prop.posY': 'Y koordinatı',
     'topic.light.text': 'Lazerle ışık tut, ışığı aynalardan sektir, merceklerle bük ve prizmayla gökkuşağı yap.',
     'topic.sound.text': 'Ses varken havanın nasıl hareket ettiğini gör, sesi dinle ve dalgaların sekip buluştuğunu izle.',
     'opt.weak': 'Zayıf yansımaları göster',
     'label.pressure': 'Hava basıncı',
+    'prop.power': 'Parlaklık',
     'ai.close': 'Kapat'
   }
 });

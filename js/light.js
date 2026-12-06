@@ -69,8 +69,8 @@
 
   // ---------- objects ----------
   const DEFAULTS = {
-    laser: { color: 'red' },
-    lamp: { color: 'white', beam: 'parallel', rays: 7, spread: 40, size: 90 },
+    laser: { color: 'red', power: 1 },
+    lamp: { color: 'white', beam: 'parallel', rays: 7, spread: 40, size: 90, power: 1 },
     mirror: { size: 160 },
     concave: { size: 180, focal: 150 },
     convex: { size: 180, focal: 150 },
@@ -256,14 +256,15 @@
 
   function emit(o) {
     const u = dirOf(o.angle), v = perp(u), c = V(o.x, o.y), wl = COLORS[o.color];
+    const P = o.power == null ? 1 : o.power; // brightness 0..1
     const rays = [];
-    if (o.type === 'laser') rays.push({ o: add(c, mul(u, 35.5)), d: u, wl, I: 1 });
+    if (o.type === 'laser') rays.push({ o: add(c, mul(u, 35.5)), d: u, wl, I: P });
     else if (o.type === 'lamp') {
       const n = clamp(Math.round(o.rays), 1, 25);
       for (let i = 0; i < n; i++) {
         const f = n === 1 ? 0 : i / (n - 1) - 0.5;
-        if (o.beam === 'parallel') rays.push({ o: add(add(c, mul(u, 15.5)), mul(v, f * o.size * 0.82)), d: u, wl, I: 0.85 });
-        else { const d = dirOf(o.angle + f * o.spread); rays.push({ o: add(c, mul(d, 17)), d, wl, I: 0.85 }); }
+        if (o.beam === 'parallel') rays.push({ o: add(add(c, mul(u, 15.5)), mul(v, f * o.size * 0.82)), d: u, wl, I: 0.85 * P });
+        else { const d = dirOf(o.angle + f * o.spread); rays.push({ o: add(c, mul(d, 17)), d, wl, I: 0.85 * P }); }
       }
     }
     return rays;
@@ -417,7 +418,7 @@
       }
       if (s && Array.isArray(s.bench) && Array.isArray(s.free)) {
         state = Object.assign(state, s);
-        [...state.bench, ...state.free].forEach(constrain);
+        [...state.bench, ...state.free].forEach(o => { constrain(o); if ((o.type === 'laser' || o.type === 'lamp') && o.power == null) o.power = 1; });
         [...state.bench, ...state.free].forEach(o => {
           const n = parseInt(String(o.id).slice(1), 10);
           if (n >= nextId) nextId = n + 1;
@@ -1668,11 +1669,13 @@
     switch (o.type) {
       case 'laser':
         basic.push(swatchField(o, 'prop.color', ['red', 'yellow', 'green', 'blue', 'violet', 'white']));
+        basic.push(rangeField(o, 'power', 'prop.power', 5, 100, 1, v => Math.round(v * 100), v => v / 100, ' %'));
         break;
       case 'lamp':
         basic.push(swatchField(o, 'prop.color', ['white', 'red', 'yellow', 'green', 'blue', 'violet']));
+        basic.push(rangeField(o, 'power', 'prop.power', 5, 100, 1, v => Math.round(v * 100), v => v / 100, ' %'));
         basic.push(selectField(o, 'beam', 'prop.beam', [['parallel', 'beam.parallel'], ['point', 'beam.point']]));
-        more.push(rangeField(o, 'rays', 'prop.rays', 1, 15, 1, v => v, v => v, ''));
+        basic.push(rangeField(o, 'rays', 'prop.rays', 1, 25, 1, v => v, v => v, ''));
         if (o.beam === 'point') basic.push(rangeField(o, 'spread', 'prop.spread', 5, 170, 1, v => v, v => v, '°'));
         else basic.push(rangeField(o, 'size', 'prop.size', 3, 60, 1, cmShow, cmSet, ' cm'));
         break;
@@ -1753,8 +1756,8 @@
         table: 'the table is 200 cm x 100 cm: x from 0 to 200, y from 0 to 100; light stops at the table edge',
         coordinates: 'x and y in cm from the top-left corner of the 200 x 100 cm table, y grows downward. angle in degrees, counter-clockwise, 0 = pointing right, 90 = up. For mirrors, lenses, filters and screens the angle is the direction of the surface normal (0 means the surface stands vertically).',
         object_types: {
-          laser: 'one narrow beam; color: red, yellow, green, blue, violet, white',
-          lamp: 'several rays; beam: parallel or point; rays: 1-15; spread (degrees, point beam); size (cm, parallel beam)',
+          laser: 'one narrow beam; color: red, yellow, green, blue, violet, white; power: brightness 0.05-1',
+          lamp: 'several rays; beam: parallel or point; rays: 1-25; power: brightness 0.05-1; spread (degrees, point beam); size (cm, parallel beam)',
           mirror: 'flat mirror; size', concave: 'concave mirror; focal (cm); size', convex: 'convex mirror; focal; size',
           splitter: 'half-silvered mirror: half reflects, half passes', lens: 'converging lens; focal; size', dlens: 'diverging lens; focal; size',
           block: 'glass block; w, h (cm); material: glass, acrylic, water, diamond; n', prism: 'triangular prism; size; material; n',

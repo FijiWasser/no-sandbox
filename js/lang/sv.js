@@ -200,12 +200,13 @@ NO.i18n.add('sv', {
     'settings.title': 'Inställningar',
     'settings.snap': 'Autojustering',
     'settings.snapHint': 'Rättar mjukt in saker i höjd med lampan eller lasern när du flyttar dem långsamt nära. Dra lite till för att släppa.',
-    'prop.posX': 'Plats vänster–höger',
-    'prop.posY': 'Plats upp–ner',
+    'prop.posX': 'X-koordinat',
+    'prop.posY': 'Y-koordinat',
     'topic.light.text': 'Lys med laser, studsa ljus i speglar, böj det med linser och gör en regnbåge med ett prisma.',
     'topic.sound.text': 'Se hur luften rör sig när det låter, hör tonen och se vågor som studsar och möts.',
     'opt.weak': 'Visa svaga reflexer',
     'label.pressure': 'Lufttryck',
+    'prop.power': 'Ljusstyrka',
     'ai.close': 'Stäng'
   }
 });

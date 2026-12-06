@@ -200,12 +200,13 @@ NO.i18n.add('es', {
     'settings.title': 'Ajustes',
     'settings.snap': 'Autocorrección',
     'settings.snapHint': 'Alinea suavemente las cosas con la lámpara o el láser cuando las mueves despacio cerca. Tira un poco más para soltarlas.',
-    'prop.posX': 'Posición izquierda–derecha',
-    'prop.posY': 'Posición arriba–abajo',
+    'prop.posX': 'Coordenada X',
+    'prop.posY': 'Coordenada Y',
     'topic.light.text': 'Ilumina con láseres, haz rebotar la luz en espejos, dóblala con lentes y crea un arcoíris con un prisma.',
     'topic.sound.text': 'Mira cómo se mueve el aire cuando hay sonido, escucha el tono y observa ondas que rebotan y se encuentran.',
     'opt.weak': 'Mostrar reflejos débiles',
     'label.pressure': 'Presión del aire',
+    'prop.power': 'Brillo',
     'ai.close': 'Cerrar'
   }
 });

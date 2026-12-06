@@ -200,12 +200,13 @@ NO.i18n.add('pl', {
     'settings.title': 'Ustawienia',
     'settings.snap': 'Autowyrównanie',
     'settings.snapHint': 'Delikatnie wyrównuje rzeczy do wysokości lampy lub lasera, gdy powoli przesuwasz je blisko. Pociągnij trochę mocniej, żeby puścić.',
-    'prop.posX': 'Miejsce lewo–prawo',
-    'prop.posY': 'Miejsce góra–dół',
+    'prop.posX': 'Współrzędna X',
+    'prop.posY': 'Współrzędna Y',
     'topic.light.text': 'Świeć laserem, odbijaj światło w lustrach, zginaj je soczewkami i zrób tęczę pryzmatem.',
     'topic.sound.text': 'Zobacz, jak porusza się powietrze, gdy słychać dźwięk, posłuchaj go i zobacz, jak fale się odbijają i spotykają.',
     'opt.weak': 'Pokaż słabe odbicia',
     'label.pressure': 'Ciśnienie powietrza',
+    'prop.power': 'Jasność',
     'ai.close': 'Zamknij'
   }
 });
