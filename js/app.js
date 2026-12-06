@@ -83,9 +83,10 @@
     },
     // A friendly tip card shown on top of a lab the first time.
     tip(container, key, storeKey) {
-      if (store.get(storeKey) === '1') return;
+      if (store.get(storeKey) === '1' || container.querySelector('.stage-tip[data-key="' + storeKey + '"]')) return;
       const card = document.createElement('div');
       card.className = 'stage-tip';
+      card.dataset.key = storeKey;
       card.innerHTML = '<span class="tip-emoji" aria-hidden="true">👆</span><span class="tip-text"></span><button class="btn small primary"></button>';
       const fill = () => {
         card.querySelector('.tip-text').textContent = NO.i18n.t(key);

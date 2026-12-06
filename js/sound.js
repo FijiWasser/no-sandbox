@@ -156,25 +156,34 @@
     const ps = new Float32Array(N + 1);
     for (let i = 0; i <= N; i++) ps[i] = pressure((i / N) * VIEW_M, simTime);
 
-    // speaker
+    // Particle displacement s = -∫p dx. To get the constant right it is integrated over a
+    // whole number of wavelengths (which can be longer than the 3 m we show).
+    const periods = Math.max(1, Math.ceil(VIEW_M / lambda));
+    const Lext = periods * lambda;                     // metres, ≥ VIEW_M
+    const NE = Math.max(N, Math.ceil(N * Lext / VIEW_M));
+    const cum = new Float32Array(NE + 1);
+    let prev = pressure(0, simTime);
+    for (let i = 1; i <= NE; i++) {
+      const pnow = pressure((i / NE) * Lext, simTime);
+      cum[i] = cum[i - 1] + (prev + pnow) * 0.5 * (Lext / NE);
+      prev = pnow;
+    }
+    let mean = 0;
+    for (let i = 0; i < NE; i++) mean += cum[i];
+    mean /= NE;
+    const D = Math.min(40, lambdaPx * 0.11);           // biggest drawn displacement in px (enlarged)
+    const sAt = xm => {                                // displacement in "units", xm in metres
+      const f = clamp(xm / Lext, 0, 1) * NE, i = Math.min(NE - 1, Math.floor(f));
+      return -((cum[i] + (cum[i + 1] - cum[i]) * (f - i)) - mean);
+    };
+    const sMax = Math.max(1e-6, S.A * lambda / TAU * (S.wave === 'square' ? 1.6 : 1));
+
+    // speaker: the cone moves with the air right in front of it
     const cy = S.particles ? (tubeTop + tubeBot) / 2 : (graphTop + graphBot) / 2;
-    drawSpeaker(64, cy, ps[0]);
+    drawSpeaker(64, cy, clamp(sAt(0) / sMax, -1.5, 1.5));
 
     if (S.particles) {
-      const D = Math.min(40, lambdaPx * 0.11);
-      const gainF = D / Math.max(1e-6, lambdaPx / TAU);
-      const dx = tubeW / N;
-      const cum = new Float32Array(N + 1);
-      for (let i = 1; i <= N; i++) cum[i] = cum[i - 1] + (ps[i - 1] + ps[i]) * 0.5 * dx;
-      let mean = 0;
-      for (let i = 0; i <= N; i++) mean += cum[i];
-      mean /= N + 1;
-      const disp = xi => {
-        const f = clamp((xi - x0) / tubeW, 0, 1) * N;
-        const i = Math.min(N - 1, Math.floor(f));
-        const c = cum[i] + (cum[i + 1] - cum[i]) * (f - i);
-        return -(c - mean) * gainF;
-      };
+      const disp = xi => sAt(clamp((xi - x0) / tubeW, 0, 1) * VIEW_M) / sMax * D;
 
       // tube
       ctx.beginPath();
@@ -512,6 +521,9 @@
     // the 2D tab is a table with a toolbox, like the light lab
     document.getElementById('soundLab').classList.toggle('two-col', S.tab === 'line');
     NO.soundTable.setActive(S.tab === 'ripple');
+    // each tab's first-visit tip only shows on that tab
+    const tipKey = S.tab === 'line' ? 'no.tip.sound' : 'no.tip.stb';
+    document.querySelectorAll('.stage-tip').forEach(el => { el.style.display = el.dataset.key === tipKey ? '' : 'none'; });
     if (S.tab === 'line') resize();
     save();
     renderPanel();
@@ -589,8 +601,8 @@
     readTheme();
     NO.soundTable.init(canvas, ctx, stage, panel);
     document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
-    setTab(NO.soundTable._openShared ? 'ripple' : S.tab);
     NO.app.tip(stage, 'tip.sound', 'no.tip.sound');
+    setTab(NO.soundTable._openShared ? 'ripple' : S.tab);
     resize();
     new ResizeObserver(resize).observe(stage);
     NO.app.onTheme(readTheme);
