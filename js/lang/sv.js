@@ -263,6 +263,10 @@ NO.i18n.add('sv', {
     'sinfo.listen': 'Du hör det mikrofonen hör. Flytta mikrofonen och lyssna på hur ljudet blir starkare och svagare. Sänk volymen först.',
     'act.stopListen': 'Sluta lyssna',
     'act.listen': 'Lyssna',
+    'toast.loaded': 'Ett delat försök har öppnats.',
+    'toast.copyFailed': 'Kopiera länken:',
+    'toast.copied': 'Länken är kopierad! Klistra in den och skicka till någon.',
+    'act.share': 'Dela försöket',
     'ai.close': 'Stäng'
   }
 });

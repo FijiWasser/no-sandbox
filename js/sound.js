@@ -589,7 +589,7 @@
     readTheme();
     NO.soundTable.init(canvas, ctx, stage, panel);
     document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
-    setTab(S.tab);
+    setTab(NO.soundTable._openShared ? 'ripple' : S.tab);
     NO.app.tip(stage, 'tip.sound', 'no.tip.sound');
     resize();
     new ResizeObserver(resize).observe(stage);

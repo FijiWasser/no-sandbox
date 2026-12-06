@@ -263,6 +263,10 @@ NO.i18n.add('en', {
     'sinfo.listen': 'You hear what the microphone hears. Move the microphone and listen to the sound getting louder and quieter. Turn the volume down first.',
     'act.stopListen': 'Stop listening',
     'act.listen': 'Listen',
+    'toast.loaded': 'A shared experiment has been opened.',
+    'toast.copyFailed': 'Copy the link:',
+    'toast.copied': 'Link copied! Paste it and send it to someone.',
+    'act.share': 'Share experiment',
     'ai.close': 'Close'
   }
 });

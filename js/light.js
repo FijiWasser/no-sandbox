@@ -1488,7 +1488,8 @@
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
     trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
     fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
-    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
   };
   const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
 
@@ -1531,7 +1532,7 @@
     );
     const editGroup = document.createElement('div');
     editGroup.className = 'tool-group';
-    editGroup.append(iconBtn('undo', 'act.undo', undo), iconBtn('trash', 'act.deleteAll', () => clearAll(true), 'danger'));
+    editGroup.append(iconBtn('undo', 'act.undo', undo), iconBtn('share', 'act.share', () => NO.app.shareLink('ljus', { mode: state.mode, objs: objs() })), iconBtn('trash', 'act.deleteAll', () => clearAll(true), 'danger'));
     tools.append(zoomGroup, editGroup);
 
     trashEl = document.createElement('div');
@@ -2076,6 +2077,14 @@
     panel = document.getElementById('panel');
     load();
     lastSaved = JSON.stringify(state);
+    const shared = NO.app.readShared('ljus');
+    if (shared && Array.isArray(shared.objs)) {
+      const mode = shared.mode === 'free' ? 'free' : 'bench';
+      shared.objs.forEach(o => { if (DEFAULTS[o.type]) { o.id = 'o' + nextId++; constrain(o); } });
+      state.mode = mode;
+      state[mode] = shared.objs.filter(o => DEFAULTS[o.type]);
+      save();
+    }
     readTheme();
     renderToolbox();
     buildOverlay();

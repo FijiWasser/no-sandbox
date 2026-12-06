@@ -51,6 +51,36 @@
     onTheme(fn) { themeListeners.push(fn); },
     // Reads a CSS custom property (used by the canvas labs).
     css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); },
+    // Share links: the whole experiment is stored in the link itself (#key=...), no server needed.
+    shareLink(key, data) {
+      const json = JSON.stringify(data);
+      const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const url = location.origin + location.pathname + '#' + key + '=' + b64;
+      const done = ok => NO.app.toast(NO.i18n.t(ok ? 'toast.copied' : 'toast.copyFailed'));
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => done(true), () => { window.prompt(NO.i18n.t('toast.copyFailed'), url); });
+      else window.prompt(NO.i18n.t('toast.copyFailed'), url);
+      return url;
+    },
+    readShared(key) {
+      const m = location.hash.match(new RegExp('[#&]' + key + '=([A-Za-z0-9_-]+)'));
+      if (!m) return null;
+      try {
+        let b = m[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (b.length % 4) b += '=';
+        const data = JSON.parse(decodeURIComponent(escape(atob(b))));
+        history.replaceState(null, '', location.pathname); // don't load it again on reload
+        NO.app.toast(NO.i18n.t('toast.loaded'));
+        return data;
+      } catch (e) { return null; }
+    },
+    toast(text) {
+      let el = document.getElementById('toast');
+      if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2600);
+    },
     // A friendly tip card shown on top of a lab the first time.
     tip(container, key, storeKey) {
       if (store.get(storeKey) === '1') return;

@@ -263,6 +263,10 @@ NO.i18n.add('tr', {
     'sinfo.listen': 'Mikrofonun duyduğunu duyarsın. Mikrofonu hareket ettir ve sesin nasıl yükselip alçaldığını dinle. Önce sesi kıs.',
     'act.stopListen': 'Dinlemeyi durdur',
     'act.listen': 'Dinle',
+    'toast.loaded': 'Paylaşılan bir deney açıldı.',
+    'toast.copyFailed': 'Bağlantıyı kopyala:',
+    'toast.copied': 'Bağlantı kopyalandı! Yapıştır ve birine gönder.',
+    'act.share': 'Deneyi paylaş',
     'ai.close': 'Kapat'
   }
 });

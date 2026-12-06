@@ -263,6 +263,10 @@ NO.i18n.add('ti', {
     'sinfo.listen': 'ማይክሮፎን ዝሰምዖ ትሰምዕ። ማይክሮፎን ኣንቀሳቕሶ እሞ ድምጺ ከመይ ከም ዝዓቢን ዝንኣስን ስማዕ። ቅድም ድምጺ ኣትሕት።',
     'act.stopListen': 'ምስማዕ ኣቋርጽ',
     'act.listen': 'ስማዕ',
+    'toast.loaded': 'ዝተኻፈለ ፈተነ ተኸፊቱ።',
+    'toast.copyFailed': 'ሊንክ ቅዳሕ፡',
+    'toast.copied': 'ሊንክ ተቐዲሑ! ለጢፍካ ንሓደ ሰብ ስደዶ።',
+    'act.share': 'ፈተነ ኣካፍል',
     'ai.close': 'ዕጸው'
   }
 });

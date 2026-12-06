@@ -263,6 +263,10 @@ NO.i18n.add('so', {
     'sinfo.listen': 'Waxaad maqlaysaa waxa makarafoonku maqlo. Dhaqaaji makarafoonka oo dhegeyso sida codku u xoogaysto oo u daciifo. Marka hore yaree codka.',
     'act.stopListen': 'Jooji dhegeysiga',
     'act.listen': 'Dhegeyso',
+    'toast.loaded': 'Tijaabo la wadaagay ayaa la furay.',
+    'toast.copyFailed': 'Koobiyee xiriirka:',
+    'toast.copied': 'Xiriirka waa la koobiyeeyay! Dhaji oo u dir qof.',
+    'act.share': 'La wadaag tijaabada',
     'ai.close': 'Xir'
   }
 });

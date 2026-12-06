@@ -263,6 +263,10 @@ NO.i18n.add('es', {
     'sinfo.listen': 'Oyes lo que oye el micrófono. Mueve el micrófono y escucha cómo el sonido sube y baja. Baja el volumen primero.',
     'act.stopListen': 'Dejar de escuchar',
     'act.listen': 'Escuchar',
+    'toast.loaded': 'Se ha abierto un experimento compartido.',
+    'toast.copyFailed': 'Copia el enlace:',
+    'toast.copied': '¡Enlace copiado! Pégalo y envíaselo a alguien.',
+    'act.share': 'Compartir experimento',
     'ai.close': 'Cerrar'
   }
 });

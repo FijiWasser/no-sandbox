@@ -263,6 +263,10 @@ NO.i18n.add('pl', {
     'sinfo.listen': 'Słyszysz to, co słyszy mikrofon. Przesuwaj mikrofon i słuchaj, jak dźwięk robi się głośniejszy i cichszy. Najpierw ścisz głośność.',
     'act.stopListen': 'Przestań słuchać',
     'act.listen': 'Słuchaj',
+    'toast.loaded': 'Otwarto udostępnione doświadczenie.',
+    'toast.copyFailed': 'Skopiuj link:',
+    'toast.copied': 'Link skopiowany! Wklej go i wyślij komuś.',
+    'act.share': 'Udostępnij doświadczenie',
     'ai.close': 'Zamknij'
   }
 });

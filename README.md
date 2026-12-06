@@ -60,6 +60,14 @@ js/ai.js                           AI-chatten och kopplingen till labbet
 js/config.js                       inställningar (AI-adress)
 ```
 
+## Innan du pushar en ändring
+
+Kör `python tools/bump_version.py`. Det ger alla JS- och CSS-filer ett nytt versionsnummer i HTML-sidorna, så att besökarnas webbläsare hämtar de nya filerna i stället för gamla sparade kopior.
+
+## Dela försök
+
+Knappen **Dela** på borden kopierar en länk. Hela försöket ligger i själva länken (efter `#`), så ingen server behövs. Den som öppnar länken får exakt samma uppställning.
+
 ## Lägga till ett språk
 
 1. Kopiera `js/lang/en.js` till t.ex. `js/lang/fi.js` och översätt texterna.

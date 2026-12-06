@@ -825,7 +825,8 @@
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
     trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
     fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
-    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
   };
   const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
   function iconBtn(key, titleKey, fn, cls) {
@@ -855,7 +856,7 @@
     zg.append(iconBtn('smaller', 'act.zoomOut', () => { const c = ctr(); zoomAt(1 / 1.25, c.x, c.y); }), zoomLabel,
       iconBtn('bigger', 'act.zoomIn', () => { const c = ctr(); zoomAt(1.25, c.x, c.y); }), iconBtn('fit', 'act.fit', fitView));
     const eg = document.createElement('div'); eg.className = 'tool-group';
-    eg.append(iconBtn('undo', 'act.undo', undo), iconBtn('trash', 'act.deleteAll', () => clearAll(true), 'danger'));
+    eg.append(iconBtn('undo', 'act.undo', undo), iconBtn('share', 'act.share', () => NO.app.shareLink('ljud', { objs: objs(), open: state.open })), iconBtn('trash', 'act.deleteAll', () => clearAll(true), 'danger'));
     toolsEl.append(zg, eg);
 
     trashEl = document.createElement('div'); trashEl.className = 'trash-zone';
@@ -1176,6 +1177,13 @@
     init(c, cx, st, pn) {
       canvas = c; ctx = cx; stage = st; panel = pn;
       load(); lastSaved = JSON.stringify(state);
+      const shared = NO.app.readShared('ljud');
+      if (shared && Array.isArray(shared.objs)) {
+        state.objs = shared.objs.filter(o => DEFAULTS[o.type]).map(o => Object.assign(o, { id: 's' + nextId++ }));
+        state.open = shared.open !== false;
+        save();
+        this._openShared = true;
+      }
       readTheme(); buildOverlay(); renderToolbox(); bindCanvas();
       new ResizeObserver(() => { if (active) resize(); }).observe(stage);
       NO.app.onTheme(readTheme);
