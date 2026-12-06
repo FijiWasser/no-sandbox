@@ -24,6 +24,10 @@ Ett virtuellt NO-labb för elever. Här kan man testa saker med ljus och ljud di
 - Knappen **Förklaringar** visar eller döljer enkla förklaringar.
 - **Fråga AI**: en chatt som kan förklara vad som händer och, om man tillåter det, ändra i labbet. Den är avstängd tills den kopplas in (se nedan).
 
+## Språk och begrepp
+
+Alla komponenter och fenomen heter det de heter i fysiken (konkav spegel, stråldelare, refraktion, normal, gränsvinkel, dispersion, förtätning/förtunning, interferens, diffraktion, dopplereffekt), med storheter och beteckningar som f, λ, n och v = f · λ. Förklaringarna är korta men korrekta, eftersom det är just begreppen eleverna ska lära sig.
+
 ## Fysiken
 
 Labben ska vara så nära verkligheten som möjligt:
