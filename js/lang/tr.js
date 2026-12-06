@@ -207,6 +207,16 @@ NO.i18n.add('tr', {
     'opt.weak': 'Zayıf yansımaları göster',
     'label.pressure': 'Hava basıncı',
     'prop.power': 'Parlaklık',
+    'toolbox.draw': 'Kendin çiz',
+    'obj.shapeglass': 'Cam çiz',
+    'obj.shapemirror': 'Ayna çiz',
+    'info.shapeglass': 'Kendi çizdiğin şekilde bir cam. Işık kenarlardan girip çıkarken kırılır, tıpkı gerçek camda olduğu gibi.',
+    'info.shapemirror': 'Kendi çizdiğin şekilde bir ayna. İki yüzü de parlaktır.',
+    'hint.drawGlass': 'Köşe koymak için masaya tıkla. Şekli kapatmak için ilk noktaya tıkla. Düz açılar için Shift tuşunu basılı tut.',
+    'hint.drawMirror': 'Nokta koymak için masaya tıkla. Bitirince Tamam’a bas ya da çift tıkla. Şekli kapatmak için ilk noktaya tıkla.',
+    'hint.shapeEdit': 'Şekli değiştirmek için beyaz noktaları sürükle. Boyutu değiştirmek için kaydır ya da + ve − kullan.',
+    'act.done': 'Tamam',
+    'act.cancel': 'İptal',
     'ai.close': 'Kapat'
   }
 });

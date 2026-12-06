@@ -81,14 +81,22 @@
     lens: { size: 100, focal: 150 },
     dlens: { size: 100, focal: 150 },
     filter: { size: 130, color: 'red' },
-    screen: { size: 240 }
+    screen: { size: 240 },
+    // shapes you draw yourself: pts are corner points relative to the centre (unrotated)
+    shapeglass: { pts: [], material: 'glass', n: 1.5168 },
+    shapemirror: { pts: [], closed: false }
   };
+  const isShape = o => o.type === 'shapeglass' || o.type === 'shapemirror';
+  // local shape point -> world (matches the canvas rotation used when drawing)
+  const shapeWorld = o => { const c = V(o.x, o.y), u = dirOf(o.angle), v = perp(u); return o.pts.map(p => add(c, sub(mul(u, p.x), mul(v, p.y)))); };
+  const toLocal = (o, q) => { const d = sub(q, V(o.x, o.y)), u = dirOf(o.angle), v = perp(u); return V(dot(d, u), -dot(d, v)); };
   const TYPES = Object.keys(DEFAULTS);
   const GROUPS = [
     ['toolbox.sources', ['laser', 'lamp']],
     ['toolbox.mirrors', ['mirror', 'concave', 'convex', 'splitter']],
     ['toolbox.glass', ['lens', 'dlens', 'block', 'prism', 'semicircle']],
-    ['toolbox.other', ['filter', 'screen']]
+    ['toolbox.other', ['filter', 'screen']],
+    ['toolbox.draw', ['shapeglass', 'shapemirror']]
   ];
 
   let nextId = 1;
@@ -149,6 +157,21 @@
   function geom(o) {
     const c = V(o.x, o.y), u = dirOf(o.angle), v = perp(u);
     switch (o.type) {
+      case 'shapeglass': {
+        const W = shapeWorld(o);
+        // outward normal for every edge (works for any shape, also hollow-looking ones)
+        const surfs = W.map((p, i) => {
+          const q = W[(i + 1) % W.length], sf = segSurf(p, q, 'glass', o);
+          if (inPoly(add(mul(add(p, q), 0.5), mul(sf.n, 0.5)), W)) sf.n = mul(sf.n, -1);
+          return sf;
+        });
+        return { surfs, body: W };
+      }
+      case 'shapemirror': {
+        const W = shapeWorld(o), m = o.closed ? W.length : W.length - 1, surfs = [];
+        for (let i = 0; i < m; i++) surfs.push(segSurf(W[i], W[(i + 1) % W.length], 'mirror', o));
+        return { surfs, path: W };
+      }
       case 'laser': {
         const body = rectPts(c, u, v, 70, 18);
         return { surfs: polySurfs(body, 'absorb', o), body };
@@ -219,6 +242,7 @@
       case 'block': return Math.hypot(o.w, o.h) / 2;
       case 'prism': return o.size / Math.sqrt(3);
       case 'semicircle': return o.size;
+      case 'shapeglass': case 'shapemirror': return Math.max(20, ...o.pts.map(p => len(p)));
       default: return o.size / 2;
     }
   }
@@ -309,7 +333,8 @@
         case 'mirror': {
           // Real mirrors only reflect on the front; the painted back absorbs.
           const mo = best.o;
-          const front = mo.type === 'mirror' ? dot(r.d, best.n) < 0
+          const front = mo.type === 'shapemirror' ? true
+            : mo.type === 'mirror' ? dot(r.d, best.n) < 0
             : mo.type === 'concave' ? dot(r.d, sub(p, best.c)) > 0
             : dot(r.d, sub(p, best.c)) < 0;
           if (!front) break;
@@ -597,6 +622,7 @@
     drawSpots(lastTrace.spots);
     objs().forEach(drawObject);
     drawFocalMarks();
+    if (drawing) drawShapePreview();
     const sel = selected();
     const dragging = drag && (drag.mode === 'move' || drag.mode === 'rotate') && drag.moved;
     if (sel && state.showAngles && !dragging && sel.type !== 'lens' && sel.type !== 'dlens') {
@@ -896,6 +922,22 @@
         ctx.beginPath(); ctx.arc(A.c.x, A.c.y, A.r, -rad(A.a0), -rad(A.a0 + A.span), true); ctx.stroke();
         break;
       }
+      case 'shapeglass': {
+        const gl = GLASS();
+        polyPath(g.body);
+        ctx.fillStyle = gl.fill; ctx.fill();
+        ctx.strokeStyle = gl.stroke; ctx.lineWidth = 1.5; ctx.stroke();
+        break;
+      }
+      case 'shapemirror': {
+        const W = g.path;
+        ctx.beginPath();
+        W.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        if (o.closed) ctx.closePath();
+        ctx.strokeStyle = th.dark ? '#2b323c' : '#59626f'; ctx.lineWidth = 5; ctx.stroke();
+        ctx.strokeStyle = SILVER(); ctx.lineWidth = 2.5; ctx.stroke();
+        break;
+      }
       case 'block': case 'prism': case 'semicircle': {
         const gl = GLASS();
         polyPath(g.body);
@@ -944,6 +986,34 @@
     ctx.beginPath(); ctx.arc(h.x, h.y, 10 / view.s, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 / view.s;
     ctx.beginPath(); ctx.arc(h.x, h.y, 4.5 / view.s, -2.4, 1.6); ctx.stroke();
+    if (isShape(o)) {
+      shapeWorld(o).forEach(p => {
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = th.accent; ctx.lineWidth = 2 / view.s;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 5.5 / view.s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+    }
+    ctx.restore();
+  }
+
+  function drawShapePreview() {
+    const pts = drawing.pts.slice();
+    if (drawing.hover) pts.push(drawing.hover);
+    const k = 1 / view.s;
+    ctx.save();
+    if (drawing.type === 'shapeglass' && pts.length >= 3) {
+      polyPath(pts); ctx.fillStyle = GLASS().fill; ctx.fill();
+    }
+    ctx.strokeStyle = th.accent; ctx.lineWidth = 2 * k;
+    ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.stroke();
+    if (drawing.type === 'shapeglass' && pts.length >= 3) {
+      ctx.setLineDash([5 * k, 5 * k]); ctx.globalAlpha = 0.6;
+      ctx.beginPath(); ctx.moveTo(pts[pts.length - 1].x, pts[pts.length - 1].y); ctx.lineTo(pts[0].x, pts[0].y); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    drawing.pts.forEach((p, i) => {
+      ctx.fillStyle = i === 0 ? th.accent : '#fff'; ctx.strokeStyle = th.accent; ctx.lineWidth = 2 * k;
+      ctx.beginPath(); ctx.arc(p.x, p.y, (i === 0 ? 7 : 5) * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
     ctx.restore();
   }
 
@@ -1021,6 +1091,10 @@
         else g.body.forEach((p, i) => { d = Math.min(d, distSeg(q, p, g.body[(i + 1) % g.body.length])); });
       }
       if (g.line) d = Math.min(d, distSeg(q, g.line[0], g.line[1]));
+      if (g.path) {
+        const P = g.path, m = o.closed ? P.length : P.length - 1;
+        for (let i = 0; i < m; i++) d = Math.min(d, distSeg(q, P[i], P[(i + 1) % P.length]));
+      }
       if (o.type === 'concave' || o.type === 'convex') {
         const A = g.arc, pts = arcPts(A.c, A.r, A.a0, A.a0 + A.span, 24);
         pts.forEach((p, i) => { if (i) d = Math.min(d, distSeg(q, pts[i - 1], p)); });
@@ -1095,6 +1169,13 @@
   // Make the selected thing bigger or smaller. Returns false if it has no size.
   function resizeObj(o, f) {
     if (o.type === 'laser') return false;
+    if (isShape(o)) {
+      const e = extent(o);
+      if ((f > 1 && e * f > 1000) || (f < 1 && e * f < 15)) return true;
+      o.pts = o.pts.map(p => mul(p, f));
+      syncPanel(); requestDraw(); saveSoon();
+      return true;
+    }
     if (o.type === 'lamp' && o.beam === 'point') o.spread = clamp(o.spread * f, 5, 170);
     else if (o.type === 'block') { o.w = clamp(o.w * f, 30, 800); o.h = clamp(o.h * f, 30, 800); }
     else if (o.type === 'semicircle') o.size = clamp(o.size * f, 30, 400);
@@ -1138,7 +1219,13 @@
       }
       const q = toWorld(e), sp = screenPos(e);
       const sel = selected();
-      if (e.button === 0 && !spaceDown && sel && len(sub(q, handlePos(sel))) < 18 / view.s) {
+      if (drawing && e.button === 0 && !spaceDown) { drawClick(q, e); return; }
+      if (drawing && e.button === 2) { stopDraw(); return; }
+      const vIdx = sel && isShape(sel) && e.button === 0 && !spaceDown
+        ? shapeWorld(sel).findIndex(p => len(sub(p, q)) * view.s < 10) : -1;
+      if (vIdx >= 0) {
+        drag = { mode: 'vertex', o: sel, i: vIdx, sp, moved: false };
+      } else if (e.button === 0 && !spaceDown && sel && len(sub(q, handlePos(sel))) < 18 / view.s) {
         drag = { mode: 'rotate', o: sel };
       } else {
         // Move the view only with the right or middle mouse button, Space + drag, or a finger.
@@ -1168,6 +1255,7 @@
         return;
       }
       const q = toWorld(e), sp = screenPos(e);
+      if (drawing) { drawing.hover = drawSnap(q, e); requestDraw(); return; }
       if (!drag) {
         const sel = selected();
         const overHandle = sel && len(sub(q, handlePos(sel))) < 18 / view.s;
@@ -1186,6 +1274,10 @@
         trashEl.classList.toggle('hot', overTrash(e));
       } else if (drag.mode === 'none') {
         return;
+      } else if (drag.mode === 'vertex') {
+        const o = drag.o;
+        o.pts[drag.i] = toLocal(o, V(clamp(q.x, 0, TABLE_W), clamp(q.y, 0, TABLE_H)));
+        canvas.style.cursor = 'grabbing';
       } else if (drag.mode === 'pan') {
         view.ox = drag.ox + sp.x - drag.sp.x;
         view.oy = drag.oy + sp.y - drag.sp.y;
@@ -1214,13 +1306,14 @@
       trashEl.classList.remove('show', 'hot');
       if (dropInTrash) { removeObj(d.o.id); return; }
       if ((d.mode === 'pan' || d.mode === 'none') && !d.moved && e.button === 0) select(null);
-      if (d.mode === 'move' || d.mode === 'rotate') save();
+      if (d.mode === 'move' || d.mode === 'rotate' || d.mode === 'vertex') save();
       requestDraw();
     };
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
 
     canvas.addEventListener('contextmenu', e => e.preventDefault()); // right button is for moving the view
+    canvas.addEventListener('dblclick', () => { if (drawing) finishDraw(false); });
     window.addEventListener('keydown', e => {
       if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) {
         e.preventDefault();
@@ -1238,6 +1331,13 @@
 
     window.addEventListener('keydown', e => {
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if (drawing) {
+        if (e.key === 'Escape') { e.preventDefault(); stopDraw(); return; }
+        if (e.key === 'Enter') { e.preventDefault(); finishDraw(false); return; }
+        if (e.key === 'Backspace' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) {
+          e.preventDefault(); drawing.pts.pop(); requestDraw(); return;
+        }
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
       const o = selected();
       const center = V(view.cw / 2, view.ch / 2);
@@ -1388,7 +1488,7 @@
     if (zoomLabel) zoomLabel.textContent = Math.round(view.s / tableScale() * 100) + ' %';
     const o = selected();
     if (!editBar) return;
-    if (!o || (drag && (drag.mode === 'move' || drag.mode === 'rotate') && drag.moved) || pinch) { editBar.classList.remove('show'); return; }
+    if (!o || drawing || (drag && (drag.mode === 'move' || drag.mode === 'rotate' || drag.mode === 'vertex') && drag.moved) || pinch) { editBar.classList.remove('show'); return; }
     editBar.querySelectorAll('.size-btn').forEach(b => { b.disabled = o.type === 'laser'; });
     const e = extent(o) * view.s;
     const sx = view.ox + o.x * view.s, sy = view.oy + o.y * view.s;
@@ -1416,6 +1516,67 @@
     requestDraw();
   }
 
+  // ---------- draw your own glass or mirror ----------
+  let drawing = null; // { type, pts: [world points], hover }
+  let drawHintEl = null;
+  function startDraw(type) {
+    drawing = { type, pts: [], hover: null };
+    selId = null;
+    renderPanel();
+    if (!drawHintEl) {
+      drawHintEl = document.createElement('div');
+      drawHintEl.className = 'draw-hint';
+      stage.appendChild(drawHintEl);
+    }
+    drawHintEl.innerHTML = '';
+    const txt = document.createElement('span');
+    txt.textContent = t(type === 'shapeglass' ? 'hint.drawGlass' : 'hint.drawMirror');
+    const done = document.createElement('button'); done.className = 'btn small primary'; done.textContent = t('act.done');
+    done.addEventListener('click', () => finishDraw(false));
+    const cancel = document.createElement('button'); cancel.className = 'btn small'; cancel.textContent = t('act.cancel');
+    cancel.addEventListener('click', stopDraw);
+    drawHintEl.append(txt, done, cancel);
+    drawHintEl.classList.add('show');
+    canvas.style.cursor = 'crosshair';
+    requestDraw();
+  }
+  function stopDraw() {
+    drawing = null;
+    if (drawHintEl) drawHintEl.classList.remove('show');
+    canvas.style.cursor = 'default';
+    requestDraw();
+  }
+  // Hold Shift for 15° steps; the point also stays on the table.
+  function drawSnap(q, e) {
+    let p = V(clamp(q.x, 0, TABLE_W), clamp(q.y, 0, TABLE_H));
+    const last = drawing.pts[drawing.pts.length - 1];
+    if (e.shiftKey && last) {
+      const d = sub(p, last), a = Math.round(angOf(d) / 15) * 15;
+      p = add(last, mul(dirOf(a), len(d)));
+    }
+    return p;
+  }
+  function drawClick(q, e) {
+    const p = drawSnap(q, e), pts = drawing.pts;
+    const minPts = drawing.type === 'shapeglass' ? 3 : 2;
+    if (pts.length >= minPts && len(sub(p, pts[0])) * view.s < 12) { finishDraw(true); return; } // clicked the first point: close
+    if (pts.length && len(sub(p, pts[pts.length - 1])) * view.s < 4) return; // ignore double clicks
+    pts.push(p);
+    requestDraw();
+  }
+  function finishDraw(closed) {
+    if (!drawing) return;
+    const { type, pts } = drawing;
+    const minPts = type === 'shapeglass' ? 3 : 2;
+    if (pts.length < minPts) { stopDraw(); return; }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    pts.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); });
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const local = pts.map(p => V(p.x - cx, p.y - cy)); // angle 0: local = world - centre
+    stopDraw();
+    addObj(type, cx, cy, 0, type === 'shapemirror' ? { pts: local, closed } : { pts: local });
+  }
+
   // ---------- toolbox ----------
   function icon(type) {
     const s = 'stroke-linecap="round" stroke-linejoin="round" fill="none"';
@@ -1434,6 +1595,8 @@
       prism: `<path d="M12 4l8 15H4z" ${glass}/>`,
       semicircle: `<path d="M3 15h18a9 9 0 0 1-18 0z" transform="rotate(180 12 15) translate(0 -3)" ${glass}/>`,
       filter: `<rect x="10" y="3" width="4" height="18" rx="1" fill="rgba(255,77,94,.7)"/>`,
+      shapeglass: `<path d="M4 18L7 6L15 4L20 12L13 20Z" ${glass}/><circle cx="4" cy="18" r="1.6" fill="#fff"/><circle cx="7" cy="6" r="1.6" fill="#fff"/><circle cx="15" cy="4" r="1.6" fill="#fff"/><circle cx="20" cy="12" r="1.6" fill="#fff"/>`,
+      shapemirror: `<path d="M3 17L9 7L15 15L21 6" ${silver}/><circle cx="3" cy="17" r="1.6" fill="#fff"/><circle cx="21" cy="6" r="1.6" fill="#fff"/>`,
       screen: `<rect x="10" y="3" width="4" height="18" rx="1" fill="#e9edf2"/>`
     };
     return `<svg viewBox="0 0 24 24">${ico[type]}</svg>`;
@@ -1496,7 +1659,8 @@
         b.className = 'tool';
         b.innerHTML = `<span class="ico">${icon(type)}</span><span></span>`;
         b.lastChild.textContent = t('obj.' + type);
-        bindToolDrag(b, type);
+        if (type === 'shapeglass' || type === 'shapemirror') b.addEventListener('click', () => startDraw(type));
+        else bindToolDrag(b, type);
         grid.appendChild(b);
       });
     });
@@ -1697,9 +1861,12 @@
       case 'semicircle':
         basic.push(rangeField(o, 'size', 'prop.size', 3, 40, 1, cmShow, cmSet, ' cm'));
         break;
+      case 'shapeglass': case 'shapemirror':
+        break; // size: use the + / − buttons or the scroll wheel; shape: drag the corner dots
       default:
         basic.push(rangeField(o, 'size', 'prop.size', 3, 60, 1, cmShow, cmSet, ' cm'));
     }
+    if (isShape(o)) panel.append(el('p', null, t('hint.shapeEdit')));
     if ('n' in o) {
       basic.push(selectField(o, 'material', 'prop.material',
         [['glass', 'mat.glass'], ['acrylic', 'mat.acrylic'], ['water', 'mat.water'], ['diamond', 'mat.diamond'], ['custom', 'mat.custom']],
@@ -1728,7 +1895,7 @@
   const PROP_CM = ['size', 'w', 'h', 'focal'];
   function toPublic(o) {
     const out = { id: o.id, type: o.type, x: +(o.x / CM).toFixed(1), y: +(o.y / CM).toFixed(1), angle: Math.round(o.angle) };
-    Object.keys(DEFAULTS[o.type]).forEach(k => { out[k] = PROP_CM.includes(k) ? +(o[k] / CM).toFixed(1) : o[k]; });
+    Object.keys(DEFAULTS[o.type]).forEach(k => { out[k] = k === 'pts' ? o.pts.map(p => ({ x: +(p.x / CM).toFixed(1), y: +(p.y / CM).toFixed(1) })) : PROP_CM.includes(k) ? +(o[k] / CM).toFixed(1) : o[k]; });
     return out;
   }
   function applyProps(o, props) {
@@ -1736,6 +1903,7 @@
     Object.keys(props).forEach(k => {
       if (!(k in DEFAULTS[o.type])) return;
       let v = props[k];
+      if (k === 'pts') { if (!Array.isArray(v)) return; v = v.map(p => V(Number(p.x) * CM, Number(p.y) * CM)); }
       if (PROP_CM.includes(k)) v = clamp(Number(v), 2, 60) * CM;
       if (k === 'n') v = clamp(Number(v), 1, 3);
       if (k === 'material' && MATERIALS[v]) o.n = MATERIALS[v];
@@ -1761,7 +1929,8 @@
           mirror: 'flat mirror; size', concave: 'concave mirror; focal (cm); size', convex: 'convex mirror; focal; size',
           splitter: 'half-silvered mirror: half reflects, half passes', lens: 'converging lens; focal; size', dlens: 'diverging lens; focal; size',
           block: 'glass block; w, h (cm); material: glass, acrylic, water, diamond; n', prism: 'triangular prism; size; material; n',
-          semicircle: 'half-circle glass; size = radius; material; n', filter: 'colour filter; color: red, yellow, green, blue', screen: 'screen that catches light; size'
+          semicircle: 'half-circle glass; size = radius; material; n', filter: 'colour filter; color: red, yellow, green, blue', screen: 'screen that catches light; size',
+          shapeglass: 'glass shape drawn by the student; pts = corner points in cm relative to x,y; material; n', shapemirror: 'mirror shape drawn by the student (silver on both sides); pts; closed'
         },
         objects: objs().map(toPublic),
         selected: selId,

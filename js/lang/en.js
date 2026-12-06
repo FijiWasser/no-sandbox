@@ -207,6 +207,16 @@ NO.i18n.add('en', {
     'opt.weak': 'Show weak reflections',
     'label.pressure': 'Air pressure',
     'prop.power': 'Brightness',
+    'toolbox.draw': 'Draw yourself',
+    'obj.shapeglass': 'Draw glass',
+    'obj.shapemirror': 'Draw mirror',
+    'info.shapeglass': 'Glass with a shape you drew yourself. Light bends when it goes in and out through the edges, just like in real glass.',
+    'info.shapemirror': 'A mirror with a shape you drew yourself. It is shiny on both sides.',
+    'hint.drawGlass': 'Click on the table to place corners. Click the first point to close the shape. Hold Shift for straight angles.',
+    'hint.drawMirror': 'Click on the table to place points. Click Done or double-click when you are finished. Click the first point to close the shape.',
+    'hint.shapeEdit': 'Drag the white dots to change the shape. Scroll or use + and − to change the size.',
+    'act.done': 'Done',
+    'act.cancel': 'Cancel',
     'ai.close': 'Close'
   }
 });

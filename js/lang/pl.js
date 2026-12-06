@@ -207,6 +207,16 @@ NO.i18n.add('pl', {
     'opt.weak': 'Pokaż słabe odbicia',
     'label.pressure': 'Ciśnienie powietrza',
     'prop.power': 'Jasność',
+    'toolbox.draw': 'Narysuj sam',
+    'obj.shapeglass': 'Narysuj szkło',
+    'obj.shapemirror': 'Narysuj lustro',
+    'info.shapeglass': 'Szkło w kształcie, który sam narysowałeś. Światło załamuje się, gdy wchodzi i wychodzi przez krawędzie, tak jak w prawdziwym szkle.',
+    'info.shapemirror': 'Lustro w kształcie, który sam narysowałeś. Błyszczy z obu stron.',
+    'hint.drawGlass': 'Klikaj na stole, żeby stawiać rogi. Kliknij pierwszy punkt, żeby zamknąć kształt. Przytrzymaj Shift dla prostych kątów.',
+    'hint.drawMirror': 'Klikaj na stole, żeby stawiać punkty. Kliknij Gotowe albo kliknij dwukrotnie, gdy skończysz. Kliknij pierwszy punkt, żeby zamknąć kształt.',
+    'hint.shapeEdit': 'Przeciągaj białe kropki, żeby zmienić kształt. Przewiń albo użyj + i −, żeby zmienić rozmiar.',
+    'act.done': 'Gotowe',
+    'act.cancel': 'Anuluj',
     'ai.close': 'Zamknij'
   }
 });

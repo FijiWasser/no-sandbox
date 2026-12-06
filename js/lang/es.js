@@ -207,6 +207,16 @@ NO.i18n.add('es', {
     'opt.weak': 'Mostrar reflejos débiles',
     'label.pressure': 'Presión del aire',
     'prop.power': 'Brillo',
+    'toolbox.draw': 'Dibújalo tú',
+    'obj.shapeglass': 'Dibujar vidrio',
+    'obj.shapemirror': 'Dibujar espejo',
+    'info.shapeglass': 'Vidrio con una forma que dibujaste tú. La luz se dobla al entrar y salir por los bordes, igual que en el vidrio real.',
+    'info.shapemirror': 'Un espejo con una forma que dibujaste tú. Brilla por los dos lados.',
+    'hint.drawGlass': 'Haz clic en la mesa para poner esquinas. Haz clic en el primer punto para cerrar la forma. Mantén Shift para ángulos rectos.',
+    'hint.drawMirror': 'Haz clic en la mesa para poner puntos. Pulsa Listo o haz doble clic cuando termines. Haz clic en el primer punto para cerrar la forma.',
+    'hint.shapeEdit': 'Arrastra los puntos blancos para cambiar la forma. Usa la rueda o + y − para cambiar el tamaño.',
+    'act.done': 'Listo',
+    'act.cancel': 'Cancelar',
     'ai.close': 'Cerrar'
   }
 });

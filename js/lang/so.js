@@ -207,6 +207,16 @@ NO.i18n.add('so', {
     'opt.weak': 'Tus iftiin-celin daciif ah',
     'label.pressure': 'Cadaadiska hawada',
     'prop.power': 'Iftiinka xooggiisa',
+    'toolbox.draw': 'Adiga sawir',
+    'obj.shapeglass': 'Sawir quraarad',
+    'obj.shapemirror': 'Sawir muraayad',
+    'info.shapeglass': 'Quraarad leh qaab aad adigu sawirtay. Iftiinku wuu jabaa marka uu cidhifyada ka galo oo ka baxo, sida quraaradda dhabta ah.',
+    'info.shapemirror': 'Muraayad leh qaab aad adigu sawirtay. Labada dhinacba way dhalaalaysaa.',
+    'hint.drawGlass': 'Riix miiska si aad geesaha u dhigto. Riix barta koowaad si aad qaabka u xirto. Hay Shift xaglo toosan.',
+    'hint.drawMirror': 'Riix miiska si aad barta u dhigto. Riix Dhammaad ama laba jeer riix marka aad dhammeyso. Riix barta koowaad si aad qaabka u xirto.',
+    'hint.shapeEdit': 'Jiid dhibcaha cad si aad qaabka u beddesho. Rog ama isticmaal + iyo − si aad cabbirka u beddesho.',
+    'act.done': 'Dhammaad',
+    'act.cancel': 'Jooji',
     'ai.close': 'Xir'
   }
 });

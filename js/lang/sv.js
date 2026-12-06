@@ -207,6 +207,16 @@ NO.i18n.add('sv', {
     'opt.weak': 'Visa svaga reflexer',
     'label.pressure': 'Lufttryck',
     'prop.power': 'Ljusstyrka',
+    'toolbox.draw': 'Rita själv',
+    'obj.shapeglass': 'Rita glas',
+    'obj.shapemirror': 'Rita spegel',
+    'info.shapeglass': 'Ett glas med en form du har ritat själv. Ljuset bryts när det går in och ut genom kanterna, precis som i riktigt glas.',
+    'info.shapemirror': 'En spegel med en form du har ritat själv. Den är blank på båda sidorna.',
+    'hint.drawGlass': 'Klicka på bordet för att sätta ut hörn. Klicka på första punkten för att stänga formen. Håll Shift för raka vinklar.',
+    'hint.drawMirror': 'Klicka på bordet för att sätta ut punkter. Klicka på Klar eller dubbelklicka när du är färdig. Klicka på första punkten för att stänga formen.',
+    'hint.shapeEdit': 'Dra i de vita prickarna för att ändra formen. Scrolla eller använd + och − för att ändra storleken.',
+    'act.done': 'Klar',
+    'act.cancel': 'Avbryt',
     'ai.close': 'Stäng'
   }
 });

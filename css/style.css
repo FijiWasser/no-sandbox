@@ -325,6 +325,14 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
 .zs-end { font-weight: 700; color: var(--muted); line-height: 1; }
 .zs-text { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
+.draw-hint {
+  position: absolute; z-index: 5; left: 50%; bottom: 60px; transform: translateX(-50%);
+  display: none; align-items: center; gap: 10px; max-width: calc(100% - 32px);
+  padding: 10px 12px 10px 16px; border-radius: 14px; font-size: 14px;
+  background: var(--surface); color: var(--text); border: 2px solid var(--accent); box-shadow: var(--shadow);
+}
+.draw-hint.show { display: flex; }
+
 /* "More settings" fold-out */
 .more { border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; margin: 0 0 14px; }
 .more summary { cursor: pointer; padding: 10px 0; font-size: 13px; font-weight: 600; color: var(--muted); list-style: none; }
