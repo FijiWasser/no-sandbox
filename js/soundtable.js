@@ -17,9 +17,10 @@
   const TX = TW / DX, TY = TH / DX;    // 320 x 160 cells on the table
   const NX = TX + 2 * PAD, NY = TY + 2 * PAD;
   const cellOf = (x, y) => (clamp(Math.floor(y / DX), -PAD, TY + PAD - 1) + PAD) * NX + clamp(Math.floor(x / DX), -PAD, TX + PAD - 1) + PAD;
-  const C_AIR = 343;                   // m/s at 20 °C
-  const COUR = 0.5;                    // Courant number c·dt/dx (stable below 0.707)
-  const DT = COUR * (DX / 100) / C_AIR; // seconds of real time per step (≈ 18 µs)
+  const C_REF = 343;                   // m/s at 20 °C
+  const DT = 0.5 * (DX / 100) / C_REF; // seconds of real time per step (≈ 18 µs)
+  // speed of sound in air depends on the temperature; the time step stays the same
+  const cAir = () => 331.3 * Math.sqrt(1 + (state.temp == null ? 20 : state.temp) / 273.15);
   const STEPS = 4;                     // steps per animation frame
   const SLOWMO = Math.round((1 / 60) / (STEPS * DT));
 
@@ -112,7 +113,7 @@
 
   // ---------- state ----------
   const store = NO.app.store;
-  let state = { objs: [], open: true };
+  let state = { objs: [], open: true, temp: 20 };
   let selId = null;
   const objs = () => state.objs;
   const selected = () => objs().find(o => o.id === selId) || null;
@@ -235,7 +236,8 @@
   }
 
   function step() {
-    const C2 = COUR * COUR;
+    const cour = cAir() * DT / (DX / 100); // Courant number c·dt/dx (stable below 0.707)
+    const C2 = cour * cour;
     for (let j = 1; j < NY - 1; j++) {
       let idx = j * NX + 1;
       for (let i = 1; i < NX - 1; i++, idx++) {
@@ -308,7 +310,7 @@
     if (!(src.speed > 0)) return src.freq;
     const to = sub(V(mic.x, mic.y), V(src.x, src.y)), d = len(to) || 1;
     const vToward = src.speed * dot(dirOf(src.angle), mul(to, 1 / d));
-    return src.freq / (1 - clamp(vToward / C_AIR, -0.9, 0.9));
+    return src.freq / (1 - clamp(vToward / cAir(), -0.9, 0.9));
   }
   function updateListen() {
     if (!listenId || !ac) return;
@@ -1054,6 +1056,11 @@
       });
       edge.append(seg);
       panel.append(edge, help('info.edges'));
+      panel.append(rangeField('prop.temp', -20, 40, 1, () => (state.temp == null ? 20 : state.temp), v => { state.temp = v; }, '°C'));
+      const sp = el('div', 'stats'); const st = el('div', 'stat'); st.append(el('div', 'k', t('label.speed')), el('div', 'v')); sp.append(st);
+      const showC = () => { st.lastChild.textContent = Math.round(cAir()) + ' m/s'; };
+      showC(); fields.push({ _sync: showC });
+      panel.append(sp, help('info.temp'));
       const row2 = el('div', 'row');
       const pause = el('button', 'btn small', t(paused ? 'act.resume' : 'act.pause'));
       pause.addEventListener('click', () => { paused = !paused; renderPanel(); });
@@ -1078,7 +1085,7 @@
       const lam = el('div', 'stats');
       const st = el('div', 'stat'); st.append(el('div', 'k', t('label.wavelength')), el('div', 'v'));
       lam.append(st); panel.append(lam);
-      const showLam = () => { st.lastChild.textContent = (C_AIR / o.freq * 100).toFixed(1) + ' cm'; };
+      const showLam = () => { st.lastChild.textContent = (cAir() / o.freq * 100).toFixed(1) + ' cm'; };
       showLam(); fields.push({ _sync: showLam });
       panel.append(rangeField('prop.amplitude', 0, 100, 1, () => Math.round(o.amp * 100), v => { o.amp = v / 100; }, '%'));
       const ph = el('div', 'field'); ph.append(el('div', 'label', t('prop.phase')));
@@ -1153,7 +1160,7 @@
     describe() {
       return {
         table: '2D sound table, 400 x 200 cm, x right, y down, coordinates in cm',
-        physics: `2D wave equation, speed of sound ${C_AIR} m/s, shown ${SLOWMO} times slower`,
+        physics: `2D wave equation, speed of sound ${cAir().toFixed(1)} m/s at ${state.temp == null ? 20 : state.temp} °C, shown ${SLOWMO} times slower`,
         edges: state.open ? 'open (waves leave the table)' : 'closed room (edges reflect)',
         object_types: {
           speaker: 'point sound source; freq Hz 100-2500, amp 0-1, phase 0 or 180, on, speed m/s 0-500 (moves along its angle, bounces at edges: Doppler effect, faster than 343 m/s gives a Mach cone)',
