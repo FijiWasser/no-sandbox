@@ -203,7 +203,7 @@ NO.i18n.add('tr', {
     'prop.posX': 'X koordinatı',
     'prop.posY': 'Y koordinatı',
     'topic.light.text': 'Lazerle ışık tut, ışığı aynalardan sektir, merceklerle bük ve prizmayla gökkuşağı yap.',
-    'topic.sound.text': 'Ses varken havanın nasıl hareket ettiğini gör, sesi dinle ve dalgaların sekip buluştuğunu izle.',
+    'topic.sound.text': 'Ses varken havanın nasıl hareket ettiğini gör ve sesi dinle. Hoparlör, duvar ve mikrofon koy, ses dalgalarının sekip buluştuğunu izle.',
     'opt.weak': 'Zayıf yansımaları göster',
     'label.pressure': 'Hava basıncı',
     'prop.power': 'Parlaklık',
@@ -260,6 +260,9 @@ NO.i18n.add('tr', {
     'sobj.ruler': 'Cetvel',
     'sinfo.ruler': 'Uzaklıkları santimetre olarak ölç. Ses etkilenmez. Örneğin iki tepe arasındaki uzaklığı ölç; bu dalga boyudur.',
     'tip.stb': 'Listeden hoparlör, duvar ve mikrofon sürükle ve sesin nasıl yayılıp sektiğini izle!',
+    'sinfo.listen': 'Mikrofonun duyduğunu duyarsın. Mikrofonu hareket ettir ve sesin nasıl yükselip alçaldığını dinle. Önce sesi kıs.',
+    'act.stopListen': 'Dinlemeyi durdur',
+    'act.listen': 'Dinle',
     'ai.close': 'Kapat'
   }
 });

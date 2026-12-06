@@ -203,7 +203,7 @@ NO.i18n.add('pl', {
     'prop.posX': 'Współrzędna X',
     'prop.posY': 'Współrzędna Y',
     'topic.light.text': 'Świeć laserem, odbijaj światło w lustrach, zginaj je soczewkami i zrób tęczę pryzmatem.',
-    'topic.sound.text': 'Zobacz, jak porusza się powietrze, gdy słychać dźwięk, posłuchaj go i zobacz, jak fale się odbijają i spotykają.',
+    'topic.sound.text': 'Zobacz, jak porusza się powietrze, gdy słychać dźwięk, i posłuchaj go. Stawiaj głośniki, ściany i mikrofony i patrz, jak fale się odbijają i spotykają.',
     'opt.weak': 'Pokaż słabe odbicia',
     'label.pressure': 'Ciśnienie powietrza',
     'prop.power': 'Jasność',
@@ -260,6 +260,9 @@ NO.i18n.add('pl', {
     'sobj.ruler': 'Linijka',
     'sinfo.ruler': 'Mierz odległości w centymetrach. Dźwięk się nie zmienia. Zmierz na przykład odległość między dwoma szczytami — to jest długość fali.',
     'tip.stb': 'Przeciągaj głośniki, ściany i mikrofony z listy i patrz, jak dźwięk się rozchodzi i odbija!',
+    'sinfo.listen': 'Słyszysz to, co słyszy mikrofon. Przesuwaj mikrofon i słuchaj, jak dźwięk robi się głośniejszy i cichszy. Najpierw ścisz głośność.',
+    'act.stopListen': 'Przestań słuchać',
+    'act.listen': 'Słuchaj',
     'ai.close': 'Zamknij'
   }
 });

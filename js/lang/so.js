@@ -203,7 +203,7 @@ NO.i18n.add('so', {
     'prop.posX': 'Isku-duwaha X',
     'prop.posY': 'Isku-duwaha Y',
     'topic.light.text': 'Laysar ku ifi, iftiinka ka boodi muraayadaha, ku leexi lens-ka oo prism ku samee qaanso-roobaad.',
-    'topic.sound.text': 'Arag sida hawadu u dhaqaaqdo marka cod jiro, dhegeyso codka oo daawo mowjadaha oo boodaya oo kulmaya.',
+    'topic.sound.text': 'Arag sida hawadu u dhaqaaqdo marka cod jiro oo dhegeyso codka. Dhig sameecado, derbiyo iyo makarafoonno oo daawo mowjadaha codka oo boodaya oo kulmaya.',
     'opt.weak': 'Tus iftiin-celin daciif ah',
     'label.pressure': 'Cadaadiska hawada',
     'prop.power': 'Iftiinka xooggiisa',
@@ -260,6 +260,9 @@ NO.i18n.add('so', {
     'sobj.ruler': 'Mastarad',
     'sinfo.ruler': 'Cabbir masaafooyinka sentimitir. Codka wax isma beddelaan. Tusaale ahaan cabbir masaafada u dhaxaysa laba caaraddood; taasi waa dhererka mowjadda.',
     'tip.stb': 'Liiska ka soo jiid sameecado, derbiyo iyo makarafoonno oo daawo sida codku u faafo oo u boodo!',
+    'sinfo.listen': 'Waxaad maqlaysaa waxa makarafoonku maqlo. Dhaqaaji makarafoonka oo dhegeyso sida codku u xoogaysto oo u daciifo. Marka hore yaree codka.',
+    'act.stopListen': 'Jooji dhegeysiga',
+    'act.listen': 'Dhegeyso',
     'ai.close': 'Xir'
   }
 });

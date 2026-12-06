@@ -203,7 +203,7 @@ NO.i18n.add('sv', {
     'prop.posX': 'X-koordinat',
     'prop.posY': 'Y-koordinat',
     'topic.light.text': 'Lys med laser, studsa ljus i speglar, böj det med linser och gör en regnbåge med ett prisma.',
-    'topic.sound.text': 'Se hur luften rör sig när det låter, hör tonen och se vågor som studsar och möts.',
+    'topic.sound.text': 'Se hur luften rör sig när det låter och hör tonen. Ställ ut högtalare, väggar och mikrofoner och se ljudvågor studsa och mötas.',
     'opt.weak': 'Visa svaga reflexer',
     'label.pressure': 'Lufttryck',
     'prop.power': 'Ljusstyrka',
@@ -260,6 +260,9 @@ NO.i18n.add('sv', {
     'sobj.ruler': 'Linjal',
     'sinfo.ruler': 'Mät avstånd i centimeter. Ljudet påverkas inte. Mät till exempel avståndet mellan två toppar, det är våglängden.',
     'tip.stb': 'Dra ut högtalare, väggar och mikrofoner från listan och se hur ljudet sprids och studsar!',
+    'sinfo.listen': 'Du hör det mikrofonen hör. Flytta mikrofonen och lyssna på hur ljudet blir starkare och svagare. Sänk volymen först.',
+    'act.stopListen': 'Sluta lyssna',
+    'act.listen': 'Lyssna',
     'ai.close': 'Stäng'
   }
 });

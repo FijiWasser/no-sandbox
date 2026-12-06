@@ -203,7 +203,7 @@ NO.i18n.add('es', {
     'prop.posX': 'Coordenada X',
     'prop.posY': 'Coordenada Y',
     'topic.light.text': 'Ilumina con láseres, haz rebotar la luz en espejos, dóblala con lentes y crea un arcoíris con un prisma.',
-    'topic.sound.text': 'Mira cómo se mueve el aire cuando hay sonido, escucha el tono y observa ondas que rebotan y se encuentran.',
+    'topic.sound.text': 'Mira cómo se mueve el aire cuando hay sonido y escucha el tono. Coloca altavoces, paredes y micrófonos y mira cómo las ondas rebotan y se encuentran.',
     'opt.weak': 'Mostrar reflejos débiles',
     'label.pressure': 'Presión del aire',
     'prop.power': 'Brillo',
@@ -260,6 +260,9 @@ NO.i18n.add('es', {
     'sobj.ruler': 'Regla',
     'sinfo.ruler': 'Mide distancias en centímetros. El sonido no se ve afectado. Por ejemplo, mide la distancia entre dos crestas: esa es la longitud de onda.',
     'tip.stb': '¡Arrastra altavoces, paredes y micrófonos desde la lista y mira cómo el sonido se extiende y rebota!',
+    'sinfo.listen': 'Oyes lo que oye el micrófono. Mueve el micrófono y escucha cómo el sonido sube y baja. Baja el volumen primero.',
+    'act.stopListen': 'Dejar de escuchar',
+    'act.listen': 'Escuchar',
     'ai.close': 'Cerrar'
   }
 });

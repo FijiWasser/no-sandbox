@@ -266,6 +266,48 @@
     mics.forEach(m => { const d = micData[m.o.id]; d.buf[d.pos] = u1[m.idx]; d.pos = (d.pos + 1) % d.buf.length; });
   }
 
+  // ---------- listen to a microphone ----------
+  // For each speaker frequency, measure how strong that tone is at the microphone (from the
+  // recorded pressure) and play it at that strength, so you hear what the microphone "hears".
+  let listenId = null, ac = null, master = null;
+  const tones = {}; // freq -> { osc, g }
+  function toneAmp(id, f) {
+    const d = micData[id];
+    if (!d) return 0;
+    const N = d.buf.length;
+    let I = 0, Q = 0;
+    for (let k = 0; k < N; k++) {
+      const v = d.buf[(d.pos + k) % N], tt = simT - (N - 1 - k) * DT;
+      I += v * Math.cos(2 * Math.PI * f * tt); Q += v * Math.sin(2 * Math.PI * f * tt);
+    }
+    return 2 * Math.hypot(I, Q) / N;
+  }
+  function setListen(id) {
+    listenId = id;
+    if (id && !ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = 0.2; master.connect(ac.destination);
+    }
+    if (ac && ac.state === 'suspended') ac.resume();
+    if (!id) Object.keys(tones).forEach(f => { tones[f].g.gain.setTargetAtTime(0, ac.currentTime, 0.05); });
+  }
+  function updateListen() {
+    if (!listenId || !ac) return;
+    if (!objs().some(o => o.id === listenId)) { setListen(null); return; }
+    const freqs = {};
+    objs().forEach(o => { if (isSource(o) && o.on) freqs[o.freq] = 1; });
+    Object.keys(tones).forEach(f => { if (!freqs[f]) { tones[f].g.gain.setTargetAtTime(0, ac.currentTime, 0.05); } });
+    Object.keys(freqs).forEach(f => {
+      if (!tones[f]) {
+        const osc = ac.createOscillator(), g = ac.createGain();
+        osc.frequency.value = +f; g.gain.value = 0; osc.connect(g); g.connect(master); osc.start();
+        tones[f] = { osc, g };
+      }
+      const a = paused ? 0 : Math.min(1, toneAmp(listenId, +f) * 1.2);
+      tones[f].g.gain.setTargetAtTime(a, ac.currentTime, 0.06);
+    });
+  }
+
   function micLevel(id) {
     const d = micData[id];
     if (!d) return 0;
@@ -859,7 +901,7 @@
   function setActive(on) {
     active = on;
     if (toolsEl) toolsEl.style.display = on ? '' : 'none';
-    if (!on) { [editBar, trashEl, zoomSlider, drawHintEl].forEach(x => x && x.classList.remove('show')); stopDraw(); }
+    if (!on) { [editBar, trashEl, zoomSlider, drawHintEl].forEach(x => x && x.classList.remove('show')); stopDraw(); if (listenId) setListen(null); }
     else { view.cw = 0; resize(); NO.app.tip(stage, 'tip.stb', 'no.tip.stb'); }
   }
 
@@ -1039,6 +1081,9 @@
       const txt = el('div', 'help', ''); txt.style.display = 'block';
       f.append(bar); panel.append(f, help('sinfo.level'));
       micBars.push({ o, fill });
+      const lb = el('button', 'btn ' + (listenId === o.id ? 'primary' : ''), t(listenId === o.id ? 'act.stopListen' : 'act.listen'));
+      lb.addEventListener('click', () => { setListen(listenId === o.id ? null : o.id); renderPanel(); });
+      const lrow = el('div', 'row'); lrow.append(lb); panel.append(lrow, help('sinfo.listen'));
     }
     if (o.type === 'shapewall') panel.append(el('p', null, t('hint.shapeEdit')));
     const row = el('div', 'row');
@@ -1054,6 +1099,7 @@
     raster();
     if (!paused) for (let k = 0; k < STEPS; k++) step();
     draw();
+    updateListen();
     micBars.forEach(m => {
       // level compared with the loudest place on the table right now
       m.fill.style.width = Math.round(clamp(micLevel(m.o.id) / peak, 0, 1) * 100) + '%';
@@ -1136,6 +1182,6 @@
       NO.i18n.onChange(() => { renderToolbox(); NO.i18n.apply(stage); renderPanel(); });
     },
     setActive, frame, renderPanel, api,
-    _sim: () => ({ peak, simT, micLevel, objs: objs(), u: (x, y) => u1[cellOf(x, y)], damp: (x, y) => damp[cellOf(x, y)], wall: (x, y) => wall[cellOf(x, y)], open: state.open }) // for tests
+    _sim: () => ({ peak, simT, micLevel, toneAmp, objs: objs(), u: (x, y) => u1[cellOf(x, y)], damp: (x, y) => damp[cellOf(x, y)], wall: (x, y) => wall[cellOf(x, y)], open: state.open }) // for tests
   };
 })();

@@ -203,7 +203,7 @@ NO.i18n.add('en', {
     'prop.posX': 'X coordinate',
     'prop.posY': 'Y coordinate',
     'topic.light.text': 'Shine lasers, bounce light off mirrors, bend it with lenses and make a rainbow with a prism.',
-    'topic.sound.text': 'See how the air moves when there is sound, hear the tone and watch waves bounce and meet.',
+    'topic.sound.text': 'See how the air moves when there is sound and hear the tone. Place speakers, walls and microphones and watch sound waves bounce and meet.',
     'opt.weak': 'Show weak reflections',
     'label.pressure': 'Air pressure',
     'prop.power': 'Brightness',
@@ -260,6 +260,9 @@ NO.i18n.add('en', {
     'sobj.ruler': 'Ruler',
     'sinfo.ruler': 'Measure distances in centimetres. The sound is not affected. For example, measure the distance between two peaks, that is the wavelength.',
     'tip.stb': 'Drag speakers, walls and microphones from the list and watch how the sound spreads and bounces!',
+    'sinfo.listen': 'You hear what the microphone hears. Move the microphone and listen to the sound getting louder and quieter. Turn the volume down first.',
+    'act.stopListen': 'Stop listening',
+    'act.listen': 'Listen',
     'ai.close': 'Close'
   }
 });
