@@ -16,7 +16,7 @@ Ett virtuellt NO-labb för elever. Här kan man testa saker med ljus och ljud di
 
 ### Ljud (`ljud.html`)
 - **Se ljudet**: luftpartiklar och en våg som går framåt. Man kan ändra tonhöjd och ljudstyrka, höra tonen, byta medium (luft, vatten, stål) och spela två toner för att höra svävning.
-- **Vågor som sprids**: vågor i 2D som studsar mot väggar och kan förstärka eller släcka ut varandra. Det finns färdiga försök som två ljud, smal öppning och två öppningar.
+- **Vågor som sprids**: ett ljudbord (4 × 2 m) som fungerar som ljusbordet. Man drar ut högtalare, linjehögtalare (raka vågor), väggar, dämpmaterial, en ljudspegel (parabolisk) och mikrofoner som visar ljudnivå och vågform. Man kan rita egna väggar och välja öppna kanter eller ett rum. Färdiga försök: två ljud, studs mot vägg, smal öppning, två öppningar, ljudspegel och ljud som tar ut varandra.
 
 ### För alla
 - 10 språk: svenska (standard), engelska, arabiska, somaliska, ukrainska, persiska, tigrinja, spanska, polska och turkiska. Arabiska och persiska visas från höger till vänster.
@@ -34,7 +34,7 @@ Labben ska vara så nära verkligheten som möjligt:
 - **Speglar** reflekterar bara på framsidan. Buktiga speglar är sfäriska.
 - **Ljudets fart** i luft beror på temperaturen (331 m/s vid 0 °C, 343 m/s vid 20 °C). Vatten 1482 m/s, stål 5960 m/s.
 - **Animeringen** är 700 gånger långsammare än verkligheten för alla toner, så alla ljud rör sig lika fort på skärmen som i riktig luft. Luftpartiklarnas rörelse är förstorad så att man ser den.
-- **Vågorna i 2D** räknas med vågekvationen, med väggar som reflekterar och kanter som dämpar.
+- **Ljudbordet** räknar 2D-vågekvationen för lufttrycket på ett rutnät med 1,25 cm rutor, med ljudets riktiga fart (343 m/s) och riktiga frekvenser i Hz. Uppmätta våglängder stämmer med λ = v/f inom några procent. Hårda väggar speglar trycket som riktiga hårda ytor, dämpmaterial bromsar luftens rörelse, och öppna kanter har en 60 cm bred osynlig dämpzon så att nästan inget studsar tillbaka. Högtalare tonas in under några svängningar, som en riktig högtalarmembran.
 
 ## Köra lokalt
 

@@ -346,158 +346,6 @@
     return (m * 100).toFixed(m < 0.1 ? 1 : 0) + ' cm';
   }
 
-  // ---------- tab 2: ripple tank ----------
-  const NX = 240, NY = 150, C2 = 0.4, SPONGE = 18;
-  const R = {
-    u0: new Float32Array(NX * NY), u1: new Float32Array(NX * NY), u2: new Float32Array(NX * NY),
-    wall: new Uint8Array(NX * NY), damp: new Float32Array(NX * NY), sources: [], step: 0
-  };
-  let img = null, off = null, offCtx = null;
-  const rv = { s: 1, ox: 0, oy: 0 };
-
-  (function initDamp() {
-    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
-      const d = Math.min(i, j, NX - 1 - i, NY - 1 - j);
-      R.damp[j * NX + i] = d < SPONGE ? 1 - 0.12 * Math.pow((SPONGE - d) / SPONGE, 2) : 1;
-    }
-  })();
-
-  const period = () => 30 - 20 * S.rFreq; // steps per oscillation
-
-  function rippleStep() {
-    const { u0, u1, u2, wall, damp } = R;
-    for (let j = 1; j < NY - 1; j++) {
-      let idx = j * NX + 1;
-      for (let i = 1; i < NX - 1; i++, idx++) {
-        if (wall[idx]) { u2[idx] = 0; continue; }
-        const lap = u1[idx - 1] + u1[idx + 1] + u1[idx - NX] + u1[idx + NX] - 4 * u1[idx];
-        u2[idx] = (2 * u1[idx] - u0[idx] + C2 * lap) * damp[idx];
-      }
-    }
-    R.u0 = u1; R.u1 = u2; R.u2 = u0;
-    R.step++;
-    const val = S.rAmp * Math.sin(TAU * R.step / period());
-    R.sources.forEach(s => { R.u1[s.j * NX + s.i] = val; });
-  }
-
-  function clearWaves() { R.u0.fill(0); R.u1.fill(0); R.u2.fill(0); R.step = 0; }
-
-  function wallLine(i0, j0, i1, j1, on = 1, thick = 1) {
-    const n = Math.max(Math.abs(i1 - i0), Math.abs(j1 - j0), 1);
-    for (let k = 0; k <= n; k++) {
-      const i = Math.round(i0 + (i1 - i0) * k / n), j = Math.round(j0 + (j1 - j0) * k / n);
-      for (let a = -thick + 1; a < thick; a++) for (let b = -thick + 1; b < thick; b++) {
-        const ii = i + a, jj = j + b;
-        if (ii > 0 && jj > 0 && ii < NX - 1 && jj < NY - 1) R.wall[jj * NX + ii] = on;
-      }
-    }
-  }
-
-  const PRESETS = {
-    one: () => { R.sources = [{ i: 60, j: 75 }]; },
-    two: () => { R.sources = [{ i: 60, j: 57 }, { i: 60, j: 93 }]; },
-    wall: () => { R.sources = [{ i: 70, j: 75 }]; wallLine(175, 20, 175, 130, 1, 2); },
-    slit: () => { R.sources = [{ i: 40, j: 75 }]; wallLine(110, 1, 110, 69, 1, 2); wallLine(110, 81, 110, NY - 2, 1, 2); },
-    double: () => { R.sources = [{ i: 40, j: 75 }]; wallLine(110, 1, 110, 57, 1, 2); wallLine(110, 69, 110, 81, 1, 2); wallLine(110, 93, 110, NY - 2, 1, 2); }
-  };
-  function loadPreset(name) {
-    if (!PRESETS[name]) return;
-    R.wall.fill(0);
-    clearWaves();
-    PRESETS[name]();
-  }
-
-  function drawRipple() {
-    const { dpr, w, h } = view;
-    if (!img) {
-      off = document.createElement('canvas');
-      off.width = NX; off.height = NY;
-      offCtx = off.getContext('2d');
-      img = offCtx.createImageData(NX, NY);
-    }
-    const base = th.dark ? [16, 21, 28] : [250, 251, 253];
-    const crest = th.dark ? [120, 205, 255] : [37, 99, 235];
-    const trough = th.dark ? [255, 120, 90] : [234, 120, 50];
-    const wallC = th.dark ? [205, 212, 222] : [55, 62, 72];
-    const d = img.data, u = R.u1;
-    for (let k = 0; k < NX * NY; k++) {
-      let c;
-      if (R.wall[k]) c = wallC;
-      else {
-        // square root brings out weak waves far from the source
-        const v = u[k], a = Math.min(1, Math.sqrt(Math.abs(v) * 2.2));
-        const tgt = v > 0 ? crest : trough;
-        c = [base[0] + (tgt[0] - base[0]) * a, base[1] + (tgt[1] - base[1]) * a, base[2] + (tgt[2] - base[2]) * a];
-      }
-      d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; d[k * 4 + 3] = 255;
-    }
-    offCtx.putImageData(img, 0, 0);
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = th.outside;
-    ctx.fillRect(0, 0, w, h);
-    const top = 56, pad = 16;
-    rv.s = Math.min((w - 2 * pad) / NX, (h - top - pad) / NY);
-    rv.ox = (w - NX * rv.s) / 2;
-    rv.oy = top + (h - top - pad - NY * rv.s) / 2;
-    ctx.imageSmoothingEnabled = true;
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(rv.ox, rv.oy, NX * rv.s, NY * rv.s, 12) : ctx.rect(rv.ox, rv.oy, NX * rv.s, NY * rv.s);
-    ctx.clip();
-    ctx.drawImage(off, rv.ox, rv.oy, NX * rv.s, NY * rv.s);
-    ctx.restore();
-
-    // sources
-    R.sources.forEach(s => {
-      const x = rv.ox + (s.i + 0.5) * rv.s, y = rv.oy + (s.j + 0.5) * rv.s;
-      ctx.fillStyle = th.accent;
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(x, y, 7, 0, TAU); ctx.fill(); ctx.stroke();
-    });
-  }
-
-  function toCell(e) {
-    const r = canvas.getBoundingClientRect();
-    return { i: Math.floor((e.clientX - r.left - rv.ox) / rv.s), j: Math.floor((e.clientY - r.top - rv.oy) / rv.s) };
-  }
-
-  function bindRipple() {
-    let drawing = null;
-    canvas.addEventListener('pointerdown', e => {
-      if (S.tab !== 'ripple') return;
-      const c = toCell(e);
-      if (c.i < 1 || c.j < 1 || c.i >= NX - 1 || c.j >= NY - 1) return;
-      canvas.setPointerCapture(e.pointerId);
-      if (S.tool === 'source') {
-        const near = R.sources.findIndex(s => Math.hypot(s.i - c.i, s.j - c.j) < 5);
-        if (near >= 0) R.sources.splice(near, 1);
-        else if (R.sources.length < 8) R.sources.push(c);
-      } else {
-        drawing = c;
-        paint(c, c);
-      }
-    });
-    canvas.addEventListener('pointermove', e => {
-      if (S.tab !== 'ripple' || !drawing) return;
-      const c = toCell(e);
-      paint(drawing, c);
-      drawing = c;
-    });
-    const end = () => { drawing = null; };
-    canvas.addEventListener('pointerup', end);
-    canvas.addEventListener('pointercancel', end);
-  }
-
-  function paint(a, b) {
-    if (S.tool === 'wall') wallLine(a.i, a.j, b.i, b.j, 1, 2);
-    else {
-      wallLine(a.i, a.j, b.i, b.j, 0, 5);
-      R.sources = R.sources.filter(s => Math.hypot(s.i - b.i, s.j - b.j) > 5);
-    }
-  }
-
   // ---------- loop ----------
   let lastT = 0;
   function frame(now) {
@@ -507,8 +355,7 @@
       if (!S.paused) simTime += dt;
       drawLine();
     } else {
-      if (!S.rPaused) for (let k = 0; k < 3; k++) rippleStep();
-      drawRipple();
+      NO.soundTable.frame();
     }
     requestAnimationFrame(frame);
   }
@@ -604,7 +451,7 @@
     panel.innerHTML = '';
     document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === S.tab)));
     if (S.tab === 'line') renderLinePanel();
-    else renderRipplePanel();
+    else NO.soundTable.renderPanel();
   }
 
   function renderLinePanel() {
@@ -660,56 +507,12 @@
     panel.append(el('p', null, t('hint.volume')));
   }
 
-  function renderRipplePanel() {
-    panel.append(el('h3', null, t('tab.ripple')));
-    panel.append(infoBox('info.ripple'));
-
-    const pre = el('div', 'field');
-    pre.append(el('div', 'label', t('ripple.presets')));
-    const row = el('div', 'row');
-    Object.keys(PRESETS).forEach(k => {
-      const b = el('button', 'btn small', t('preset.' + k));
-      b.addEventListener('click', () => loadPreset(k));
-      row.append(b);
-    });
-    pre.append(row);
-    panel.append(pre);
-
-    const tools = el('div', 'field');
-    tools.append(el('div', 'label', t('ripple.tools')));
-    const seg = el('div', 'segmented');
-    ['source', 'wall', 'erase'].forEach(k => {
-      const b = el('button', null, t('tool.' + k));
-      b.setAttribute('aria-pressed', String(S.tool === k));
-      b.addEventListener('click', () => { S.tool = k; save(); renderPanel(); });
-      seg.append(b);
-    });
-    tools.append(seg);
-    panel.append(tools);
-    panel.append(el('p', null, t('hint.ripple.' + S.tool)));
-
-    panel.append(range('prop.frequency', 0, 1, 0.01, () => S.rFreq, v => { S.rFreq = v; }, () => Math.round(S.rFreq * 100) + ' %',
-      null, ['label.lowTone', 'label.highTone']));
-
-    panel.append(tryList(['try.ripple.1', 'try.ripple.2', 'try.ripple.3']));
-
-    panel.append(moreBox([
-      range('prop.amplitude', 0.1, 1, 0.01, () => S.rAmp, v => { S.rAmp = v; }, () => Math.round(S.rAmp * 100) + ' %', null, ['label.quiet', 'label.loud'])
-    ]));
-
-    const row2 = el('div', 'row');
-    const pause = el('button', 'btn small', t(S.rPaused ? 'act.resume' : 'act.pause'));
-    pause.addEventListener('click', () => { S.rPaused = !S.rPaused; renderPanel(); });
-    const cw = el('button', 'btn small', t('act.clearWaves'));
-    cw.addEventListener('click', clearWaves);
-    const ca = el('button', 'btn small danger', t('act.clearAll'));
-    ca.addEventListener('click', () => { R.sources = []; R.wall.fill(0); clearWaves(); });
-    row2.append(pause, cw, ca);
-    panel.append(row2);
-  }
-
   function setTab(tab) {
     S.tab = tab === 'ripple' ? 'ripple' : 'line';
+    // the 2D tab is a table with a toolbox, like the light lab
+    document.getElementById('soundLab').classList.toggle('two-col', S.tab === 'line');
+    NO.soundTable.setActive(S.tab === 'ripple');
+    if (S.tab === 'line') resize();
     save();
     renderPanel();
   }
@@ -721,7 +524,7 @@
       const v = speed();
       return {
         lab: 'Sound lab (Ljudlabbet)',
-        current_tab: S.tab === 'line' ? 'line: a sound wave travelling along a tube, with real audio' : 'ripple: 2D waves spreading from sources, with walls',
+        current_tab: S.tab === 'line' ? 'line: a sound wave travelling along a tube, with real audio' : 'ripple: 2D sound table where speakers, walls, foam, a sound mirror and microphones can be placed',
         line: {
           frequency_hz: S.f, amplitude_0_to_1: S.A, waveform: S.wave, medium: S.medium, air_temperature_c: S.temp, speed_m_per_s: +v.toFixed(1),
           note: `animation is ${SLOW} times slower than reality and particle motion is enlarged so it can be seen`,
@@ -729,19 +532,13 @@
           second_tone: S.second ? { frequency_hz: S.f2, beat_frequency_hz: Math.abs(S.f2 - S.f) } : null,
           sound_playing: playing, animation_paused: S.paused
         },
-        ripple: {
-          grid: `${NX} x ${NY} cells, x to the right, y downward`,
-          frequency_0_to_1: S.rFreq, amplitude_0_to_1: S.rAmp,
-          sources: R.sources.map(s => ({ x: s.i, y: s.j })),
-          wall_cells: R.wall.reduce((a, b) => a + b, 0),
-          presets: Object.keys(PRESETS)
-        }
+        table: NO.soundTable.api.describe()
       };
     },
     tools: [
       {
         name: 'set_tab',
-        description: 'Show the "line" tab (sound wave in a tube) or the "ripple" tab (2D waves).',
+        description: 'Show the "line" tab (sound wave in a tube) or the "ripple" tab (2D sound table).',
         input_schema: { type: 'object', properties: { tab: { type: 'string', enum: ['line', 'ripple'] } }, required: ['tab'] }
       },
       {
@@ -760,25 +557,7 @@
           }
         }
       },
-      {
-        name: 'ripple_preset',
-        description: 'Load a ready-made 2D wave experiment.',
-        input_schema: { type: 'object', properties: { preset: { type: 'string', enum: Object.keys(PRESETS) } }, required: ['preset'] }
-      },
-      {
-        name: 'ripple_edit',
-        description: 'Change the 2D wave tank. All fields optional. Coordinates are grid cells.',
-        input_schema: {
-          type: 'object',
-          properties: {
-            frequency: { type: 'number', description: '0-1' },
-            amplitude: { type: 'number', description: '0.1-1' },
-            clear: { type: 'boolean', description: 'Remove all sources and walls first' },
-            add_sources: { type: 'array', items: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' } } } },
-            add_walls: { type: 'array', items: { type: 'object', properties: { x1: { type: 'number' }, y1: { type: 'number' }, x2: { type: 'number' }, y2: { type: 'number' } } } }
-          }
-        }
-      }
+      ...NO.soundTable.api.tools
     ],
     run(name, a) {
       switch (name) {
@@ -793,18 +572,8 @@
           if (a.frequency2 != null) S.f2 = clamp(Math.round(a.frequency2), 20, 2000);
           syncAudio(); save(); renderPanel();
           return 'Tone updated';
-        case 'ripple_preset': loadPreset(a.preset); setTab('ripple'); return 'Loaded ' + a.preset;
-        case 'ripple_edit':
-          if (a.clear) { R.sources = []; R.wall.fill(0); clearWaves(); }
-          if (a.frequency != null) S.rFreq = clamp(Number(a.frequency), 0, 1);
-          if (a.amplitude != null) S.rAmp = clamp(Number(a.amplitude), 0.1, 1);
-          (a.add_sources || []).forEach(s => {
-            const i = Math.round(s.x), j = Math.round(s.y);
-            if (i > 0 && j > 0 && i < NX - 1 && j < NY - 1 && R.sources.length < 8) R.sources.push({ i, j });
-          });
-          (a.add_walls || []).forEach(w => wallLine(Math.round(w.x1), Math.round(w.y1), Math.round(w.x2), Math.round(w.y2), 1, 2));
-          setTab('ripple');
-          return 'Ripple tank updated';
+        default:
+          if (name.startsWith('table_')) { setTab('ripple'); return NO.soundTable.api.run(name, a); }
       }
       throw new Error('Unknown tool ' + name);
     }
@@ -817,11 +586,10 @@
     stage = document.getElementById('stage');
     panel = document.getElementById('panel');
     load();
-    loadPreset('two');
     readTheme();
-    bindRipple();
+    NO.soundTable.init(canvas, ctx, stage, panel);
     document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
-    renderPanel();
+    setTab(S.tab);
     NO.app.tip(stage, 'tip.sound', 'no.tip.sound');
     resize();
     new ResizeObserver(resize).observe(stage);

@@ -271,7 +271,10 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
 .info-on .info-box { display: block; }
 
 /* ---------- light lab: on-table controls ---------- */
-#lightLab .stage-bar { justify-content: space-between; flex-wrap: wrap; }
+#lightLab .stage-bar, #soundLab .stage-bar { justify-content: space-between; flex-wrap: wrap; }
+.lab.two-col .toolbox { display: none; }
+.level-bar { height: 12px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.level-fill { height: 100%; width: 0; background: linear-gradient(90deg, #3ddc84, #ffd23f 70%, #ff4d5e); transition: width .15s; }
 .stage-tools { display: flex; gap: 8px; flex-wrap: wrap; }
 .tool-group {
   display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 10px;
