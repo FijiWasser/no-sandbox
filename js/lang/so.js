@@ -276,6 +276,12 @@ NO.i18n.add('so', {
     'info.whites': 'Iftiinka cad wuu kala duwanaan karaa. Iftiinka maalintu wuxuu leeyahay dhammaan midabada si siman. Guluubka kulul wuxuu leeyahay casaan iyo huruud badan. LED-ka cad waa LED buluug ah oo leh lakab huruud ah, sidaas darteed wuxuu leeyahay caarad buluug ah. Iftiinka u mari prism oo isbarbardhig!',
     'color.led': 'LED cad',
     'color.warm': 'Guluub kulul',
+    'info.coating': 'Muraayaddu waa lakab khafiif ah oo bir ah. Aluminiyamka iyo lacagtu dhammaan midabada si isku mid ah ayay u celiyaan. Dahabka iyo naxaasku inta badan casaanka iyo huruudka ayay celiyaan oo buluugga way nuugaan, sidaas darteed waxay u muuqdaan huruud iyo casaan.',
+    'coat.copper': 'Naxaas',
+    'coat.gold': 'Dahab',
+    'coat.silver': 'Lacag',
+    'coat.aluminium': 'Aluminiyam',
+    'prop.coating': 'Dahaar',
     'ai.close': 'Xir'
   }
 });

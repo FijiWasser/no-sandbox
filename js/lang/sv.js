@@ -276,6 +276,12 @@ NO.i18n.add('sv', {
     'info.whites': 'Vitt ljus kan se olika ut. Dagsljus innehåller alla färger jämnt. En glödlampa har mer rött och gult. En vit LED är en blå lysdiod med ett gult lager, så den har en topp i blått. Skicka ljuset genom ett prisma och jämför!',
     'color.led': 'Vit lysdiod (LED)',
     'color.warm': 'Glödlampa',
+    'info.coating': 'Spegeln är en tunn metallhinna. Aluminium och silver speglar alla färger lika mycket. Guld och koppar speglar mest rött och gult och tar upp blått, därför ser de gula och röda ut.',
+    'coat.copper': 'Koppar',
+    'coat.gold': 'Guld',
+    'coat.silver': 'Silver',
+    'coat.aluminium': 'Aluminium',
+    'prop.coating': 'Beläggning',
     'ai.close': 'Stäng'
   }
 });

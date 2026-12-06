@@ -276,6 +276,12 @@ NO.i18n.add('pl', {
     'info.whites': 'Białe światło bywa różne. Światło dzienne ma wszystkie kolory po równo. Żarówka ma więcej czerwieni i żółci. Biała dioda LED to niebieska dioda z żółtą warstwą, więc ma szczyt w niebieskim. Przepuść światło przez pryzmat i porównaj!',
     'color.led': 'Biała dioda LED',
     'color.warm': 'Żarówka',
+    'info.coating': 'Lustro to cienka warstwa metalu. Aluminium i srebro odbijają wszystkie kolory prawie tak samo. Złoto i miedź odbijają głównie czerwień i żółć, a pochłaniają niebieski, dlatego wyglądają na żółte i czerwonawe.',
+    'coat.copper': 'Miedź',
+    'coat.gold': 'Złoto',
+    'coat.silver': 'Srebro',
+    'coat.aluminium': 'Aluminium',
+    'prop.coating': 'Powłoka',
     'ai.close': 'Zamknij'
   }
 });

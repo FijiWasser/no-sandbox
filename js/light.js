@@ -109,6 +109,19 @@
     return c.map(v => Math.round(255 * encode(v / m)));
   }
 
+  // Mirror coatings: reflectance R(λ) of real metal mirrors (fits to published curves).
+  // Aluminium and silver reflect all colours about equally; gold and copper reflect mostly
+  // red and yellow and absorb blue – that is why gold looks golden.
+  const COATING_R = {
+    aluminium: () => 0.91,
+    silver: l => 0.975 - 0.08 * (1 - edge(l, 430, 15)),
+    gold: l => 0.37 + 0.6 * edge(l, 530, 22),
+    copper: l => 0.5 + 0.45 * edge(l, 580, 15)
+  };
+  const FLAT_COATING = { aluminium: 1, silver: 1 }; // white light keeps its colour: no need to split it
+  const COATING_FACE = { aluminium: ['#f4f7fb', '#b9c3cf', '#eef2f6'], silver: ['#ffffff', '#d9dee6', '#f7f9fb'],
+    gold: ['#fff1b8', '#d4a52c', '#ffe48a'], copper: ['#ffd2b5', '#c06a3a', '#f3b38c'] };
+
   // Colour filters: real filters have smooth edges, not sharp cut-offs.
   // T(λ) = fraction of light at wavelength λ that gets through.
   const edge = (l, at, w) => 1 / (1 + Math.exp(-(l - at) / w));
@@ -160,9 +173,9 @@
   const DEFAULTS = {
     laser: { color: 'red', power: 1 },
     lamp: { color: 'white', beam: 'parallel', rays: 7, spread: 40, size: 90, power: 1 },
-    mirror: { size: 160 },
-    concave: { size: 180, focal: 150 },
-    convex: { size: 180, focal: 150 },
+    mirror: { size: 160, coating: 'aluminium' },
+    concave: { size: 180, focal: 150, coating: 'aluminium' },
+    convex: { size: 180, focal: 150, coating: 'aluminium' },
     splitter: { size: 140 },
     block: { w: 180, h: 110, material: 'glass', n: 1.5168 },
     prism: { size: 150, material: 'flint', n: 1.7847 }, // dispersing prisms are usually flint glass
@@ -174,7 +187,7 @@
     ruler: { size: 300 },
     // shapes you draw yourself: pts are corner points relative to the centre (unrotated)
     shapeglass: { pts: [], material: 'glass', n: 1.5168 },
-    shapemirror: { pts: [], closed: false }
+    shapemirror: { pts: [], closed: false, coating: 'aluminium' }
   };
   const isShape = o => o.type === 'shapeglass' || o.type === 'shapemirror';
   // local shape point -> world (matches the canvas rotation used when drawing)
@@ -434,7 +447,13 @@
             : dot(r.d, sub(p, best.c)) < 0;
           if (!front) break;
           const d2 = reflect(r.d, N0);
-          go(d2, r.I * 0.95);
+          const coat = mo.coating || 'aluminium', Rf = COATING_R[coat];
+          if (r.wl != null) go(d2, r.I * Rf(r.wl));
+          else if (FLAT_COATING[coat]) go(d2, r.I * Rf(560));
+          else { // coloured metal: each colour is reflected by its own amount
+            const W = SPECTRA[r.sp || 'daylight'];
+            SPECTRUM.forEach((wl, i) => go(d2, r.I * W[i] * Rf(wl), wl, SPECTRUM.length));
+          }
           record(face, d2, 'reflect', inc, inc);
           break;
         }
@@ -1058,7 +1077,8 @@
           const h = o.size;
           ctx.fillStyle = th.dark ? '#2b323c' : '#59626f'; ctx.fillRect(-4, -h / 2, 4, h);   // backing
           const sg = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
-          sg.addColorStop(0, '#f4f7fb'); sg.addColorStop(0.5, '#b9c3cf'); sg.addColorStop(1, '#eef2f6');
+          const fc = COATING_FACE[o.coating || 'aluminium'];
+          sg.addColorStop(0, fc[0]); sg.addColorStop(0.5, fc[1]); sg.addColorStop(1, fc[2]);
           ctx.fillStyle = sg; ctx.fillRect(0, -h / 2, 2.5, h);                                // silver face
         });
         break;
@@ -1102,7 +1122,7 @@
         const pts = arcPts(A.c, A.r, A.a0, A.a0 + A.span, 30);
         // the back is away from the centre for concave, towards it for convex
         drawHatch(pts, null, o.type === 'concave' ? 1 : -1, A.c);
-        ctx.strokeStyle = SILVER(); ctx.lineWidth = 5;
+        ctx.strokeStyle = (o.coating && o.coating !== 'aluminium') ? COATING_FACE[o.coating][1] : SILVER(); ctx.lineWidth = 5;
         ctx.beginPath(); ctx.arc(A.c.x, A.c.y, A.r, -rad(A.a0), -rad(A.a0 + A.span), true); ctx.stroke();
         break;
       }
@@ -1122,7 +1142,7 @@
         W.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
         if (o.closed) ctx.closePath();
         ctx.strokeStyle = th.dark ? '#2b323c' : '#59626f'; ctx.lineWidth = 5; ctx.stroke();
-        ctx.strokeStyle = SILVER(); ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.strokeStyle = (o.coating && o.coating !== 'aluminium') ? COATING_FACE[o.coating][1] : SILVER(); ctx.lineWidth = 2.5; ctx.stroke();
         break;
       }
       case 'block': case 'prism': case 'semicircle': {
@@ -2061,6 +2081,12 @@
       default:
         basic.push(rangeField(o, 'size', 'prop.size', 3, 60, 1, cmShow, cmSet, ' cm'));
     }
+    if (o.type === 'mirror' || o.type === 'concave' || o.type === 'convex' || o.type === 'shapemirror') {
+      if (!o.coating) o.coating = 'aluminium';
+      basic.push(selectField(o, 'coating', 'prop.coating',
+        [['aluminium', 'coat.aluminium'], ['silver', 'coat.silver'], ['gold', 'coat.gold'], ['copper', 'coat.copper']]));
+      basic.push(el('div', 'help', t('info.coating')));
+    }
     if (isShape(o)) panel.append(el('p', null, t('hint.shapeEdit')));
     if ('n' in o) {
       basic.push(selectField(o, 'material', 'prop.material',
@@ -2121,7 +2147,7 @@
         object_types: {
           laser: 'one narrow beam; color: red, yellow, green, blue, violet, white; power: brightness 0.05-1',
           lamp: 'several rays; color: white (daylight), warm (light bulb, 2700 K), led (white LED), red, yellow, green, blue, violet; beam: parallel or point; rays: 1-25; power: brightness 0.05-1; spread (degrees, point beam); size (cm, parallel beam)',
-          mirror: 'flat mirror; size', concave: 'concave mirror; focal (cm); size', convex: 'convex mirror; focal; size',
+          mirror: 'flat mirror; size; coating: aluminium (91 %), silver (97 %), gold or copper (reflect red/yellow, absorb blue)', concave: 'concave mirror; focal (cm); size', convex: 'convex mirror; focal; size',
           splitter: 'half-silvered mirror: half reflects, half passes', lens: 'converging lens; focal; size', dlens: 'diverging lens; focal; size',
           block: 'glass block; w, h (cm); material: glass (BK7 crown), flint (SF11), quartz, acrylic, water, diamond; n', prism: 'triangular prism; size; material; n',
           semicircle: 'half-circle glass; size = radius; material; n', filter: 'colour filter; color: red, yellow, green, blue', screen: 'screen that catches light; size', ruler: 'measuring ruler, light passes through; size = length',

@@ -276,6 +276,12 @@ NO.i18n.add('tr', {
     'info.whites': 'Beyaz ışık farklı olabilir. Gün ışığında bütün renkler eşittir. Akkor ampulde daha çok kırmızı ve sarı vardır. Beyaz LED, sarı katmanlı mavi bir LED’dir, bu yüzden mavide bir tepesi vardır. Işığı prizmadan geçir ve karşılaştır!',
     'color.led': 'Beyaz LED',
     'color.warm': 'Akkor ampul',
+    'info.coating': 'Ayna ince bir metal tabakasıdır. Alüminyum ve gümüş bütün renkleri hemen hemen eşit yansıtır. Altın ve bakır çoğunlukla kırmızı ve sarıyı yansıtır, maviyi emer; bu yüzden sarı ve kırmızımsı görünürler.',
+    'coat.copper': 'Bakır',
+    'coat.gold': 'Altın',
+    'coat.silver': 'Gümüş',
+    'coat.aluminium': 'Alüminyum',
+    'prop.coating': 'Kaplama',
     'ai.close': 'Kapat'
   }
 });

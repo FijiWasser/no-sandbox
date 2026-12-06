@@ -276,6 +276,12 @@ NO.i18n.add('es', {
     'info.whites': 'La luz blanca puede ser distinta. La luz del día tiene todos los colores por igual. Una bombilla tiene más rojo y amarillo. Un LED blanco es un LED azul con una capa amarilla, así que tiene un pico en el azul. ¡Pasa la luz por un prisma y compara!',
     'color.led': 'LED blanco',
     'color.warm': 'Bombilla',
+    'info.coating': 'El espejo es una capa fina de metal. El aluminio y la plata reflejan todos los colores casi igual. El oro y el cobre reflejan sobre todo rojo y amarillo y absorben el azul, por eso se ven amarillos y rojizos.',
+    'coat.copper': 'Cobre',
+    'coat.gold': 'Oro',
+    'coat.silver': 'Plata',
+    'coat.aluminium': 'Aluminio',
+    'prop.coating': 'Recubrimiento',
     'ai.close': 'Cerrar'
   }
 });

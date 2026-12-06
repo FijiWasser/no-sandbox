@@ -276,6 +276,12 @@ NO.i18n.add('en', {
     'info.whites': 'White light can differ. Daylight has all colours evenly. A light bulb has more red and yellow. A white LED is a blue LED with a yellow layer, so it has a peak in blue. Send the light through a prism and compare!',
     'color.led': 'White LED',
     'color.warm': 'Light bulb',
+    'info.coating': 'The mirror is a thin metal layer. Aluminium and silver reflect all colours about equally. Gold and copper reflect mostly red and yellow and absorb blue, which is why they look yellow and reddish.',
+    'coat.copper': 'Copper',
+    'coat.gold': 'Gold',
+    'coat.silver': 'Silver',
+    'coat.aluminium': 'Aluminium',
+    'prop.coating': 'Coating',
     'ai.close': 'Close'
   }
 });
