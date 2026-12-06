@@ -34,7 +34,7 @@
   // ---------- light & materials ----------
   // Common real laser wavelengths in nm (yellow = sodium line).
   const COLORS = { red: 650, green: 532, blue: 450, violet: 405, yellow: 589, white: null };
-  const FILTER_BAND = { red: [590, 760], green: [490, 575], blue: [400, 495], yellow: [500, 760] };
+  const FILTER_BAND = { red: [600, 760], green: [490, 575], blue: [400, 495], yellow: [500, 760] };
   const FILTER_OUT = { red: 640, green: 532, blue: 455, yellow: 580 };
   const SPECTRUM = [410, 440, 470, 500, 530, 560, 590, 620, 650, 690];
   // Refractive index at 589 nm and Abbe number (how strongly colours separate).
@@ -360,8 +360,13 @@
           break;
         case 'filter': {
           const col = best.o.color;
-          if (r.wl == null) go(r.d, r.I * 0.8, FILTER_OUT[col]);
-          else if (r.wl >= FILTER_BAND[col][0] && r.wl <= FILTER_BAND[col][1]) go(r.d, r.I * 0.85);
+          // A filter lets through only the wavelengths in its band (about 90 % of those).
+          // White light is all colours, so only the matching part of it gets through.
+          const [lo, hi] = FILTER_BAND[col];
+          if (r.wl == null) {
+            const each = r.I / SPECTRUM.length, k = (r.k || 1) * SPECTRUM.length;
+            SPECTRUM.forEach(wl => { if (wl >= lo && wl <= hi) go(r.d, each * 0.9, wl, k); });
+          } else if (r.wl >= lo && r.wl <= hi) go(r.d, r.I * 0.9);
           break;
         }
         case 'glass':
