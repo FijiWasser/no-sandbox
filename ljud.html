@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="sv" data-theme="lab">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NO-sandbox</title>
+  <meta name="description" content="Ett virtuellt NO-labb för elever: experimentera med ljus och ljud.">
+  <link rel="icon" href="data:image/svg+xml,<svg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'><rect width='32' height='32' rx='8' fill='%2310151c'/><path d='M12 7h8M13.5 7v6.5L8.5 23a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3l-5-9.5V7' fill='none' stroke='%23c9d2dd' stroke-width='1.8' stroke-linejoin='round'/><path d='M3 18.5 16 20l13-5' fill='none' stroke='%23ff4d5e' stroke-width='1.8' stroke-linecap='round'/></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#10151c"/><path d="M12 7h8M13.5 7v6.5L8.5 23a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3l-5-9.5V7" fill="none" stroke="#c9d2dd" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 18.5 16 20l13-5" fill="none" stroke="#ff4d5e" stroke-width="1.8" stroke-linecap="round"/></svg><span>NO-sandbox</span></a>
+    <nav class="nav">
+      <a href="index.html" data-i18n="nav.home"></a>
+      <a href="ljus.html" data-i18n="nav.light"></a>
+      <a href="ljud.html" aria-current="page" data-i18n="nav.sound"></a>
+    </nav>
+    <div class="top-actions">
+      <button class="chip" id="infoToggle" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span data-i18n="info.toggle"></span></button>
+      <button class="chip" id="aiToggle" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span data-i18n="ai.toggle"></span></button>
+      <span class="select-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg><select id="themeSelect" data-i18n-title="settings.theme"></select></span>
+      <span class="select-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><select id="langSelect" data-i18n-title="settings.language"></select></span>
+    </div>
+  </header>
+  <main class="lab two-col" id="soundLab">
+    <section class="stage" id="stage">
+      <div class="stage-bar">
+        <div class="segmented" role="group">
+          <button data-tab="line" data-i18n="tab.line"></button>
+          <button data-tab="ripple" data-i18n="tab.ripple"></button>
+        </div>
+      </div>
+      <canvas id="canvas"></canvas>
+    </section>
+    <aside class="panel" id="panel"></aside>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/lang/sv.js"></script>
+  <script src="js/lang/en.js"></script>
+  <script src="js/lang/ar.js"></script>
+  <script src="js/lang/so.js"></script>
+  <script src="js/lang/uk.js"></script>
+  <script src="js/lang/fa.js"></script>
+  <script src="js/lang/ti.js"></script>
+  <script src="js/lang/es.js"></script>
+  <script src="js/lang/pl.js"></script>
+  <script src="js/lang/tr.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/sound.js"></script>
+</body>
+</html>
