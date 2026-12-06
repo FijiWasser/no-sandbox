@@ -7,8 +7,10 @@
   const NO = window.NO;
   const t = (k, v) => NO.i18n.t(k, v);
 
-  const W = 1200, H = 700, AXIS = 350, CM = 10;
-  const TABLE_W = 2000; // the table is 200 cm long (left to right)
+  const CM = 10;                          // 1 cm = 10 units
+  const TABLE_W = 2000, TABLE_H = 1000;   // the table is 200 cm x 100 cm
+  const AXIS = 500;                       // optical axis in the middle of the table
+  const W = 1200, H = 700;                // the part shown when you open the lab
   const MAX_DEPTH = 60, MIN_I = 0.015, MAX_RAYS = 5000;
 
   // ---------- vector helpers ----------
@@ -222,11 +224,10 @@
   }
 
   // ---------- ray tracing ----------
-  // The table has no edges any more: rays stop far outside anything you can see.
-  const BIG = 100000;
+  // Light stops at the edge of the table.
   const BOUNDS = [
-    [V(-BIG, -BIG), V(BIG, -BIG)], [V(BIG, -BIG), V(BIG, BIG)],
-    [V(BIG, BIG), V(-BIG, BIG)], [V(-BIG, BIG), V(-BIG, -BIG)]
+    [V(0, 0), V(TABLE_W, 0)], [V(TABLE_W, 0), V(TABLE_W, TABLE_H)],
+    [V(TABLE_W, TABLE_H), V(0, TABLE_H)], [V(0, TABLE_H), V(0, 0)]
   ].map(([a, b]) => segSurf(a, b, 'bound', null));
 
   function hitSeg(o, d, s) {
@@ -397,20 +398,26 @@
       ];
     }
     return [
-      make('laser', 100, 150, 0, { color: 'red' }),
-      make('mirror', 330, 150, 225),
-      make('screen', 330, 420, 90, { size: 200 }),
-      make('laser', 100, 590, 18, { color: 'white' }),
-      make('prism', 520, 470, 0),
-      make('screen', 960, 610, 160, { size: 220 })
+      make('laser', 100, 300, 0, { color: 'red' }),
+      make('mirror', 330, 300, 225),
+      make('screen', 330, 570, 90, { size: 200 }),
+      make('laser', 100, 740, 18, { color: 'white' }),
+      make('prism', 520, 620, 0),
+      make('screen', 960, 760, 160, { size: 220 })
     ];
   }
 
   function load() {
     try {
-      const s = JSON.parse(store.get('no.light.v1'));
+      let s = JSON.parse(store.get('no.light.v2'));
+      if (!s) {
+        // older saves used a table where the axis was at y = 350: move everything down 15 cm
+        s = JSON.parse(store.get('no.light.v1'));
+        if (s && Array.isArray(s.bench)) [...s.bench, ...(s.free || [])].forEach(o => { o.y += 150; });
+      }
       if (s && Array.isArray(s.bench) && Array.isArray(s.free)) {
         state = Object.assign(state, s);
+        [...state.bench, ...state.free].forEach(constrain);
         [...state.bench, ...state.free].forEach(o => {
           const n = parseInt(String(o.id).slice(1), 10);
           if (n >= nextId) nextId = n + 1;
@@ -426,7 +433,7 @@
     if (json === lastSaved) return;
     if (lastSaved) { history.push(lastSaved); if (history.length > 60) history.shift(); }
     lastSaved = json;
-    store.set('no.light.v1', json);
+    store.set('no.light.v2', json);
   }
 
   const objs = () => state[state.mode];
@@ -457,13 +464,17 @@
     canvas.width = Math.round(r.width * view.dpr);
     canvas.height = Math.round(r.height * view.dpr);
     if (first) fitView();
-    else draw();
+    else { if (view.s < minS()) view.s = minS(); clampView(); draw(); }
   }
 
   // ---------- zoom & pan ----------
-  const MIN_S = 0.05, MAX_S = 4;
-  // "100 %" means the classic 120 x 70 cm table fits the screen.
-  const tableScale = () => Math.max(0.05, Math.min((view.cw - 80) / W, (view.ch - 120) / H));
+  // "100 %" means the whole table fits on the screen. You can't zoom out further
+  // than slightly past that, and you can zoom in up to 4 units per pixel.
+  const VIEW_TOP = 64, VIEW_PAD = 20;
+  const viewBottom = () => (bench() ? 48 : VIEW_PAD);
+  const tableScale = () => Math.max(0.02, Math.min((view.cw - 2 * VIEW_PAD) / TABLE_W, (view.ch - VIEW_TOP - viewBottom()) / TABLE_H));
+  const minS = () => tableScale() * 0.9;
+  const MAX_S = 4;
 
   function fitView() {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -472,17 +483,18 @@
       x0 = Math.min(x0, o.x - e); x1 = Math.max(x1, o.x + e);
       y0 = Math.min(y0, o.y - e); y1 = Math.max(y1, o.y + e);
     });
-    if (!isFinite(x0)) { x0 = 0; y0 = 0; x1 = W; y1 = H; }
+    if (!isFinite(x0)) { x0 = 0; y0 = AXIS - H / 2; x1 = W; y1 = AXIS + H / 2; }
     if (bench()) { y0 = Math.min(y0, AXIS - 200); y1 = Math.max(y1, AXIS + 200); }
-    const top = 64, bottom = bench() ? 56 : 24, pad = 32;
-    view.s = clamp(Math.min((view.cw - 2 * pad) / (x1 - x0), (view.ch - top - bottom) / (y1 - y0)), MIN_S, 2);
+    const top = VIEW_TOP, bottom = viewBottom() + 8, pad = 32;
+    view.s = clamp(Math.min((view.cw - 2 * pad) / (x1 - x0), (view.ch - top - bottom) / (y1 - y0)), minS(), 2);
     view.ox = view.cw / 2 - (x0 + x1) / 2 * view.s;
     view.oy = top + (view.ch - top - bottom) / 2 - (y0 + y1) / 2 * view.s;
+    clampView();
     requestDraw();
   }
 
   function zoomAt(f, sx, sy) {
-    const s2 = clamp(view.s * f, MIN_S, MAX_S);
+    const s2 = clamp(view.s * f, minS(), MAX_S);
     const wx = (sx - view.ox) / view.s, wy = (sy - view.oy) / view.s;
     view.s = s2;
     view.ox = sx - wx * s2;
@@ -494,8 +506,8 @@
 
   // Zoom slider: appears while zooming and fades out ~1.5 s after the last zoom.
   let zoomSlider, zoomInput, zoomSliderText, zoomHideTimer = 0;
-  const sToSlider = sc => Math.round(1000 * Math.log(sc / MIN_S) / Math.log(MAX_S / MIN_S));
-  const sliderToS = v => MIN_S * Math.pow(MAX_S / MIN_S, v / 1000);
+  const sToSlider = sc => Math.round(1000 * Math.log(sc / minS()) / Math.log(MAX_S / minS()));
+  const sliderToS = v => minS() * Math.pow(MAX_S / minS(), v / 1000);
   function showZoomSlider() {
     if (!zoomSlider) return;
     zoomInput.value = sToSlider(view.s);
@@ -523,10 +535,13 @@
     stage.appendChild(zoomSlider);
   }
 
-  // Don't let the table slide completely out of view.
+  // Keep the table on screen: centred when it all fits, otherwise no scrolling past its edges.
   function clampView() {
-    const m = 60;
-    view.ox = clamp(view.ox, m - TABLE_W * view.s, view.cw - m);
+    const m = VIEW_PAD, top = VIEW_TOP, bottom = viewBottom();
+    const tw = TABLE_W * view.s, thh = TABLE_H * view.s;
+    const aw = view.cw - 2 * m, ah = view.ch - top - bottom;
+    view.ox = tw <= aw ? (view.cw - tw) / 2 : clamp(view.ox, view.cw - m - tw, m);
+    view.oy = thh <= ah ? top + (ah - thh) / 2 : clamp(view.oy, view.ch - bottom - thh, top);
   }
 
   const visRect = () => ({
@@ -558,10 +573,21 @@
     if (!ctx) return;
     const { dpr, s, ox, oy } = view;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = th.table;
+    ctx.fillStyle = th.outside;
     ctx.fillRect(0, 0, view.cw, view.ch);
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
 
+    // the table
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+    ctx.shadowBlur = 24;
+    roundRect(0, 0, TABLE_W, TABLE_H, 10 / view.s);
+    ctx.fillStyle = th.table;
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    roundRect(0, 0, TABLE_W, TABLE_H, 10 / view.s);
+    ctx.clip();
     drawGrid();
     if (bench()) drawAxis();
 
@@ -577,7 +603,13 @@
     }
     if (sel) drawSelection(sel);
     if (drag && drag.mode === 'move' && drag.lock != null) drawGuide(drag.lock);
-    drawTableEdges();
+    ctx.restore();
+    ctx.save();
+    roundRect(0, 0, TABLE_W, TABLE_H, 10 / view.s);
+    ctx.strokeStyle = th.gridMajor;
+    ctx.lineWidth = 1.5 / view.s;
+    ctx.stroke();
+    ctx.restore();
     if (bench()) drawRuler();
     updateOverlay();
   }
@@ -615,22 +647,6 @@
     ctx.lineWidth = 1 / view.s;
     ctx.setLineDash([4 / view.s, 4 / view.s]);
     ctx.beginPath(); ctx.moveTo(Math.max(r.x0, 0), y); ctx.lineTo(Math.min(r.x1, TABLE_W), y); ctx.stroke();
-    ctx.restore();
-  }
-
-  // Shade everything outside the 200 cm table.
-  function drawTableEdges() {
-    const r = visRect();
-    ctx.save();
-    ctx.fillStyle = th.outside;
-    ctx.globalAlpha = 0.85;
-    if (r.x0 < 0) ctx.fillRect(r.x0, r.y0, -r.x0, r.y1 - r.y0);
-    if (r.x1 > TABLE_W) ctx.fillRect(TABLE_W, r.y0, r.x1 - TABLE_W, r.y1 - r.y0);
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = th.ink;
-    ctx.globalAlpha = 0.4;
-    ctx.lineWidth = 2 / view.s;
-    [0, TABLE_W].forEach(x => { ctx.beginPath(); ctx.moveTo(x, r.y0); ctx.lineTo(x, r.y1); ctx.stroke(); });
     ctx.restore();
   }
 
@@ -1023,6 +1039,7 @@
   // Things go exactly where you put them. Only left-right is limited to the 200 cm table.
   function constrain(o) {
     o.x = clamp(o.x, 0, TABLE_W);
+    o.y = clamp(o.y, 0, TABLE_H);
   }
 
   // ---------- autocorrect: soft y-alignment, like smart guides in PowerPoint ----------
@@ -1366,7 +1383,7 @@
     state = JSON.parse(prev);
     state.mode = keepMode;
     lastSaved = JSON.stringify(state);
-    store.set('no.light.v1', lastSaved);
+    store.set('no.light.v2', lastSaved);
     if (!objs().some(o => o.id === selId)) selId = null;
     renderPanel();
     requestDraw();
@@ -1593,7 +1610,7 @@
     // The few settings everyone needs come first; the rest hide under "More settings".
     const basic = [], more = [];
     basic.push(rangeField(o, 'x', 'prop.posX', 0, TABLE_W / CM, 0.5, cmShow, cmSet, ' cm'));
-    basic.push(rangeField(o, 'y', 'prop.posY', Math.min(-20, Math.floor(o.y / CM) - 40), Math.max(90, Math.ceil(o.y / CM) + 40), 0.5, cmShow, cmSet, ' cm'));
+    basic.push(rangeField(o, 'y', 'prop.posY', 0, TABLE_H / CM, 0.5, cmShow, cmSet, ' cm'));
     basic.push(rangeField(o, 'angle', 'prop.angle', 0, 359, 1, v => v, v => v, '°'));
 
     switch (o.type) {
@@ -1680,9 +1697,9 @@
       const tr = trace(objs());
       return {
         lab: 'Light lab (Ljuslabbet)',
-        mode: state.mode === 'bench' ? 'straight line: an optical axis at y = 35 cm with a ruler; objects can be placed anywhere' : 'free table: objects can be anywhere',
-        table: 'the table is 200 cm long: x must be between 0 and 200 cm',
-        coordinates: 'x and y in cm from the top-left corner of a 120 x 70 cm table, y grows downward. angle in degrees, counter-clockwise, 0 = pointing right, 90 = up. For mirrors, lenses, filters and screens the angle is the direction of the surface normal (0 means the surface stands vertically).',
+        mode: state.mode === 'bench' ? 'straight line: an optical axis at y = 50 cm with a ruler; objects can be placed anywhere' : 'free table: objects can be anywhere',
+        table: 'the table is 200 cm x 100 cm: x from 0 to 200, y from 0 to 100; light stops at the table edge',
+        coordinates: 'x and y in cm from the top-left corner of the 200 x 100 cm table, y grows downward. angle in degrees, counter-clockwise, 0 = pointing right, 90 = up. For mirrors, lenses, filters and screens the angle is the direction of the surface normal (0 means the surface stands vertically).',
         object_types: {
           laser: 'one narrow beam; color: red, yellow, green, blue, violet, white',
           lamp: 'several rays; beam: parallel or point; rays: 1-15; spread (degrees, point beam); size (cm, parallel beam)',
@@ -1706,7 +1723,7 @@
           properties: {
             type: { type: 'string', enum: TYPES },
             x: { type: 'number', description: 'cm from the left (0-200)' },
-            y: { type: 'number', description: 'cm from the top. The optical axis on the straight-line mode is at 35.' },
+            y: { type: 'number', description: 'cm from the top (0-100). The optical axis on the straight-line mode is at 50.' },
             angle: { type: 'number', description: 'degrees' },
             props: { type: 'object', description: 'Optional type-specific properties, e.g. {"color":"green"} or {"focal":10}' }
           },

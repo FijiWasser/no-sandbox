@@ -11,7 +11,7 @@ Ett virtuellt NO-labb för elever. Här kan man testa saker med ljus och ljud di
 - **Fritt bord**: ljuset kan gå åt alla håll.
 - Laser, lampa, plan spegel, inåt- och utåtbuktad spegel, halvspegel, linser, glasbit, prisma (vitt ljus delas upp i regnbågens färger), halvrund glasbit (totalreflektion), färgfilter och skärm.
 - Visar in- och utvinklar mot normalen när man klickar på en sak.
-- Allt kan placeras fritt (även på "Rak linje"). Bordet är 200 cm långt. Dra in saker från listan, flytta runt bordet och zooma med scrollhjulet eller två fingrar. Har man klickat på en sak ändrar scrollen sakens storlek. Det finns en verktygsrad vid saken (vrid, större/mindre, kopiera, ta bort), papperskorg, "Ta bort allt" och Ångra (Ctrl+Z).
+- Allt kan placeras fritt (även på "Rak linje"). Bordet är 200 × 100 cm och ljuset stannar vid kanten. Man kan zooma ut tills hela bordet syns (100 %) och zooma in till 800 %. Dra in saker från listan, flytta runt bordet och zooma med scrollhjulet eller två fingrar. Har man klickat på en sak ändrar scrollen sakens storlek. Det finns en verktygsrad vid saken (vrid, större/mindre, kopiera, ta bort), papperskorg, "Ta bort allt" och Ångra (Ctrl+Z).
 - **Autojustering** (under Inställningar): rättar mjukt in en sak i höjd med lampan/lasern eller den optiska axeln när man flyttar den långsamt nära, ungefär som stödlinjer i PowerPoint. Drar man lite till släpper den.
 
 ### Ljud (`ljud.html`)
