@@ -320,7 +320,7 @@
       const p = add(r.o, mul(r.d, bt));
       // r.k: a white ray split into N colours keeps k = N so the drawn brightness adds back up to white
       const vis = r.I * (r.k || 1);
-      segs.push({ a: r.o, b: p, wl: r.wl, I: vis });
+      segs.push({ a: r.o, b: p, wl: r.wl, I: vis, k: r.k || 1 });
       if (best.role === 'bound' || r.depth >= MAX_DEPTH) continue;
       if (best.o) hitCount[best.o.id] = (hitCount[best.o.id] || 0) + 1;
 
@@ -762,26 +762,42 @@
     ctx.restore();
   }
 
+  // Light adds up: overlapping colours of split white light must mix back to white.
+  // Dark theme: draw straight onto the table with additive blending.
+  // Light theme: add the light on a hidden black layer first, then darken that layer so
+  // white shows as grey and colours stay colours on the white table.
+  let beamLayer = null;
   function drawBeams(segs) {
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.globalCompositeOperation = th.dark ? 'lighter' : 'source-over';
+    let g = ctx;
+    if (!th.dark) {
+      if (!beamLayer) beamLayer = document.createElement('canvas');
+      if (beamLayer.width !== canvas.width || beamLayer.height !== canvas.height) { beamLayer.width = canvas.width; beamLayer.height = canvas.height; }
+      g = beamLayer.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, beamLayer.width, beamLayer.height);
+      g.setTransform(ctx.getTransform());
+    }
+    g.save();
+    g.lineCap = 'round';
+    g.globalCompositeOperation = 'lighter';
     for (const sg of segs) {
       const a = Math.min(1, Math.pow(sg.I, 0.7)); // faint rays (e.g. 4 % reflections) stay faint
-      const c = beamRGB(sg.wl);
-      if (th.dark) {
-        ctx.strokeStyle = rgba(c, 0.13 * a);
-        ctx.lineWidth = 7;
-        ctx.beginPath(); ctx.moveTo(sg.a.x, sg.a.y); ctx.lineTo(sg.b.x, sg.b.y); ctx.stroke();
-        ctx.strokeStyle = rgba(c, 0.95 * a);
-        ctx.lineWidth = 1.8;
-      } else {
-        ctx.strokeStyle = rgba(c, 0.9 * a);
-        ctx.lineWidth = 2.2;
-      }
-      ctx.beginPath(); ctx.moveTo(sg.a.x, sg.a.y); ctx.lineTo(sg.b.x, sg.b.y); ctx.stroke();
+      const c = wlRGB(sg.wl);
+      g.strokeStyle = rgba(c, 0.13 * a);
+      g.lineWidth = th.dark ? 7 : 5;
+      g.beginPath(); g.moveTo(sg.a.x, sg.a.y); g.lineTo(sg.b.x, sg.b.y); g.stroke();
+      g.strokeStyle = rgba(c, 0.95 * a);
+      g.lineWidth = th.dark ? 1.8 : 2.4;
+      g.beginPath(); g.moveTo(sg.a.x, sg.a.y); g.lineTo(sg.b.x, sg.b.y); g.stroke();
     }
-    ctx.restore();
+    g.restore();
+    if (!th.dark) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.filter = 'brightness(0.55) saturate(1.5)';
+      ctx.drawImage(beamLayer, 0, 0);
+      ctx.restore();
+    }
   }
 
   function drawSpots(spots) {
@@ -938,8 +954,8 @@
         local(o, () => {
           const h = o.size;
           rrect(-3, -h / 2, 7, h, 2);
-          ctx.fillStyle = th.dark ? '#e8ecf1' : '#f5f7fa'; ctx.fill();
-          ctx.strokeStyle = th.dark ? '#9aa4b1' : '#8d97a3'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = th.dark ? '#e8ecf1' : '#cfd5dd'; ctx.fill();
+          ctx.strokeStyle = th.dark ? '#9aa4b1' : '#5d6673'; ctx.lineWidth = 1; ctx.stroke();
         });
         break;
       }
