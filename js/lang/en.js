@@ -45,7 +45,7 @@ NO.i18n.add('en', {
     'obj.dlens': 'Lens (spreads light)',
     'obj.filter': 'Colour filter',
     'obj.screen': 'Screen',
-    'prop.angle': 'Turn',
+    'prop.angle': 'Angle (degrees)',
     'prop.position': 'Place',
     'prop.color': 'Colour',
     'prop.size': 'Size',

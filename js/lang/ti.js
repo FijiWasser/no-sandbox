@@ -45,7 +45,7 @@ NO.i18n.add('ti', {
     'obj.dlens': 'ሌንስ (ብርሃን ይዝርግሕ)',
     'obj.filter': 'መጻረዪ ሕብሪ',
     'obj.screen': 'መጋረጃ',
-    'prop.angle': 'ኣዙር',
+    'prop.angle': 'ኩርናዕ (ዲግሪ)',
     'prop.position': 'ቦታ',
     'prop.color': 'ሕብሪ',
     'prop.size': 'ዓቐን',

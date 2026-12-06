@@ -1006,20 +1006,28 @@
     }
     return inside;
   }
+  // Find the thing under the pointer. Distances are measured in screen pixels, so thin
+  // things (mirrors, screens) and small things (lasers) are just as easy to grab at any zoom.
+  // The nearest thing within GRAB_PX wins; if several are under the pointer, the top one.
+  const GRAB_PX = 16;
   function pick(q) {
-    const tol = 12 / view.s + 4;
-    const list = objs();
-    for (let i = list.length - 1; i >= 0; i--) {
-      const o = list[i], g = geom(o);
-      if (g.body && inPoly(q, g.body)) return o;
-      if (g.line && distSeg(q, g.line[0], g.line[1]) < tol) return o;
-      if (o.type === 'concave' || o.type === 'convex') {
-        const A = g.arc;
-        if (Math.abs(len(sub(q, A.c)) - A.r) < tol && onArc(A, q)) return o;
+    let best = null, bestD = Infinity;
+    objs().forEach(o => {
+      const g = geom(o);
+      let d = len(sub(q, V(o.x, o.y)));
+      if (g.body) {
+        if (inPoly(q, g.body)) d = 0;
+        else g.body.forEach((p, i) => { d = Math.min(d, distSeg(q, p, g.body[(i + 1) % g.body.length])); });
       }
-      if (len(sub(q, V(o.x, o.y))) < tol) return o;
-    }
-    return null;
+      if (g.line) d = Math.min(d, distSeg(q, g.line[0], g.line[1]));
+      if (o.type === 'concave' || o.type === 'convex') {
+        const A = g.arc, pts = arcPts(A.c, A.r, A.a0, A.a0 + A.span, 24);
+        pts.forEach((p, i) => { if (i) d = Math.min(d, distSeg(q, pts[i - 1], p)); });
+      }
+      const px = d * view.s;
+      if (px <= bestD) { bestD = px; best = o; }
+    });
+    return bestD <= GRAB_PX ? best : null;
   }
 
   // ---------- interaction ----------
@@ -1487,16 +1495,39 @@
     const f = el('div', 'field');
     const lab = el('label');
     const name = el('span', null, t(labelKey));
+    // value box: shows the number and lets you type an exact value
     const val = el('span', 'val');
+    const num = el('input', 'num');
+    num.type = 'number'; num.min = min; num.max = max; num.step = step;
+    num.inputMode = 'decimal';
+    num.setAttribute('aria-label', t(labelKey));
+    val.append(num);
+    if (unit && unit.trim()) val.append(el('span', 'unit', unit.trim()));
     lab.append(name, val);
     const inp = el('input');
     inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step;
     inp.dataset.key = key;
+    const fmt = v => (Number.isInteger(step) ? String(Math.round(v)) : v.toFixed(step < 0.1 ? 2 : 1));
     const show = () => {
       const v = toShow(o[key]);
       inp.value = v;
-      val.textContent = (Number.isInteger(step) ? Math.round(v) : v.toFixed(step < 0.1 ? 2 : 1)) + (unit || '');
+      if (document.activeElement !== num) num.value = fmt(v);
     };
+    const typed = commit => {
+      let v = parseFloat(String(num.value).replace(',', '.'));
+      if (isNaN(v)) { if (commit) show(); return; }
+      v = key === 'angle' ? wrap(v) : clamp(v, min, max); // 370° -> 10°, -10° -> 350°
+      o[key] = fromShow(v);
+      if (key === 'n') o.material = 'custom';
+      constrain(o);
+      inp.value = toShow(o[key]);
+      if (commit) { num.value = fmt(toShow(o[key])); save(); }
+      syncPanel();
+      requestDraw();
+    };
+    num.addEventListener('input', () => typed(false));
+    num.addEventListener('change', () => typed(true));
+    num.addEventListener('keydown', e => { if (e.key === 'Enter') num.blur(); });
     inp.addEventListener('input', () => {
       o[key] = fromShow(parseFloat(inp.value));
       if (key === 'n') o.material = 'custom';

@@ -45,7 +45,7 @@ NO.i18n.add('ar', {
     'obj.dlens': 'عدسة (تفرّق الضوء)',
     'obj.filter': 'مرشّح لون',
     'obj.screen': 'شاشة',
-    'prop.angle': 'تدوير',
+    'prop.angle': 'الزاوية (درجات)',
     'prop.position': 'المكان',
     'prop.color': 'اللون',
     'prop.size': 'الحجم',

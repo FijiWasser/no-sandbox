@@ -45,7 +45,7 @@ NO.i18n.add('so', {
     'obj.dlens': 'Lens (iftiinka kala firdhiya)',
     'obj.filter': 'Shaandhada midabka',
     'obj.screen': 'Shaashad',
-    'prop.angle': 'Wareeji',
+    'prop.angle': 'Xagal (digrii)',
     'prop.position': 'Meel',
     'prop.color': 'Midab',
     'prop.size': 'Cabbir',

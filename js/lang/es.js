@@ -45,7 +45,7 @@ NO.i18n.add('es', {
     'obj.dlens': 'Lente (separa la luz)',
     'obj.filter': 'Filtro de color',
     'obj.screen': 'Pantalla',
-    'prop.angle': 'Girar',
+    'prop.angle': 'Ángulo (grados)',
     'prop.position': 'Lugar',
     'prop.color': 'Color',
     'prop.size': 'Tamaño',

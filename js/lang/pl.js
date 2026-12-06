@@ -45,7 +45,7 @@ NO.i18n.add('pl', {
     'obj.dlens': 'Soczewka (rozprasza światło)',
     'obj.filter': 'Filtr koloru',
     'obj.screen': 'Ekran',
-    'prop.angle': 'Obrót',
+    'prop.angle': 'Kąt (stopnie)',
     'prop.position': 'Miejsce',
     'prop.color': 'Kolor',
     'prop.size': 'Rozmiar',

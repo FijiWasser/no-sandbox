@@ -45,7 +45,7 @@ NO.i18n.add('sv', {
     'obj.dlens': 'Lins (sprider ljus)',
     'obj.filter': 'Färgfilter',
     'obj.screen': 'Skärm',
-    'prop.angle': 'Vrid',
+    'prop.angle': 'Grader',
     'prop.position': 'Plats',
     'prop.color': 'Färg',
     'prop.size': 'Storlek',

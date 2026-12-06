@@ -45,7 +45,7 @@ NO.i18n.add('fa', {
     'obj.dlens': 'عدسی (نور را پخش می‌کند)',
     'obj.filter': 'فیلتر رنگی',
     'obj.screen': 'پرده',
-    'prop.angle': 'چرخش',
+    'prop.angle': 'زاویه (درجه)',
     'prop.position': 'جا',
     'prop.color': 'رنگ',
     'prop.size': 'اندازه',

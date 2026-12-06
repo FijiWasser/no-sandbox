@@ -45,7 +45,7 @@ NO.i18n.add('uk', {
     'obj.dlens': 'Лінза (розсіює світло)',
     'obj.filter': 'Кольоровий фільтр',
     'obj.screen': 'Екран',
-    'prop.angle': 'Поворот',
+    'prop.angle': 'Кут (градуси)',
     'prop.position': 'Місце',
     'prop.color': 'Колір',
     'prop.size': 'Розмір',

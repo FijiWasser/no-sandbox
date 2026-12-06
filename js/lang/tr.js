@@ -45,7 +45,7 @@ NO.i18n.add('tr', {
     'obj.dlens': 'Mercek (ışığı dağıtır)',
     'obj.filter': 'Renk filtresi',
     'obj.screen': 'Perde',
-    'prop.angle': 'Döndür',
+    'prop.angle': 'Açı (derece)',
     'prop.position': 'Yer',
     'prop.color': 'Renk',
     'prop.size': 'Boyut',
